@@ -1,0 +1,10 @@
+/* Web Worker: batched horizon + planetary-hour calculations.
+   Uses the page's existing geometric approximation, not a precision ephemeris. */
+const chaldean=['زحل','المشتري','المريخ','الشمس','الزهرة','عطارد','القمر'];
+const weekdayRuler=['الشمس','القمر','المريخ','عطارد','المشتري','الزهرة','زحل'];
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI,norm=d=>((d%360)+360)%360;
+function julianDate(date){return date.getTime()/86400000+2440587.5;}
+function gmst(date){const jd=julianDate(date),T=(jd-2451545)/36525;return norm(280.46061837+360.98564736629*(jd-2451545)+0.000387933*T*T-T*T*T/38710000);}
+function ascendant(date,lat,lon){const jd=julianDate(date),T=(jd-2451545)/36525,omega=125.04-1934.136*T;const eps0=23+(26+((21.448-T*(46.815+T*(0.00059-T*0.001813)))/60))/60;const eps=eps0+0.00256*Math.cos(rad(omega)),dPsi=-0.00478*Math.sin(rad(omega));const theta=rad(norm(gmst(date)+lon+dPsi*Math.cos(rad(eps)))),phi=rad(lat),E=rad(eps);const lam=norm(deg(Math.atan2(Math.cos(theta),-(Math.sin(E)*Math.tan(phi)+Math.cos(E)*Math.sin(theta)))));const l=rad(lam),ra=Math.atan2(Math.sin(l)*Math.cos(E),Math.cos(l)),dec=Math.asin(Math.sin(E)*Math.sin(l));let H=theta-ra;while(H>Math.PI)H-=2*Math.PI;while(H< -Math.PI)H+=2*Math.PI;const sinAlt=Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H);if(H>=0||Math.abs(sinAlt)>1e-7)throw new Error('تعذر التحقق الهندسي من نقطة الأفق الشرقي');return lam;}
+function planetHourFor(date,rise,set,nextRise,weekday){const isDay=date>=rise&&date<set,start=isDay?rise:set,end=isDay?set:nextRise,duration=(end-start)/12;let idx=Math.floor((date-start)/duration);idx=Math.max(0,Math.min(11,idx));return chaldean[(chaldean.indexOf(weekdayRuler[weekday])+(isDay?0:12)+idx)%7];}
+onmessage=e=>{const m=e.data||{};try{const results=m.times.map(ms=>{const date=new Date(ms);return {time:ms,ascendant:ascendant(date,m.lat,m.lon),ruler:planetHourFor(date,m.rise,m.set,m.nextRise,m.weekday)};});postMessage({id:m.id,results});}catch(err){postMessage({id:m.id,error:err?.message||String(err)});}};

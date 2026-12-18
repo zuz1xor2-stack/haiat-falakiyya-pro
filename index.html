@@ -1,0 +1,1716 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14243a">
+<title>الهيئة الفلكية — GPS وخريطة السماء</title>
+<style>
+:root{color-scheme:dark;--bg:#101a29;--panel:#19283b;--line:#30445d;--txt:#f3f6fb;--muted:#b7c5d7;--accent:#83c5be;--gold:#f4d58d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101a29,#172b40);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--txt);padding:18px}
+main{max-width:720px;margin:auto}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 24px #0003}
+h1{font-size:1.45rem;margin:4px 0 8px}h2{font-size:1.12rem;margin:0 0 12px;color:var(--gold)}
+p,.muted{color:var(--muted);line-height:1.7}.small{font-size:.88rem}
+label{display:block;margin:12px 0 6px;color:var(--muted)}
+input,select,button{font:inherit;border-radius:12px;padding:13px;border:1px solid var(--line);width:100%;background:#0f1b2a;color:var(--txt)}
+button{background:#246b70;border:0;font-weight:700;margin-top:14px;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nav-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0 4px}
+.nav-grid button{margin:0;min-height:54px;padding:10px 8px;background:#29445e;border:1px solid #54708a;font-size:.92rem}
+.nav-grid button.active{background:#246b70;border:2px solid var(--gold)}
+.nav-grid button:last-child{grid-column:1/-1}
+html{scroll-behavior:smooth}
+.card[id],input[id]{scroll-margin-top:14px}.result{background:#0f1b2a;border-radius:12px;padding:13px}.value{font-size:1.2rem;font-weight:750;color:var(--accent);margin-top:5px}
+table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid var(--line);text-align:right}
+.notice{border-right:4px solid var(--gold);padding:10px 12px;background:#302b20;border-radius:8px;color:#f7e7bd;line-height:1.7}
+.ok{color:#9ee3c5}.bad{color:#ffccaa}
+#status{white-space:pre-line;line-height:1.8}
+.magic-grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;margin:12px 0;direction:ltr}.fallback-panel{margin:12px 0;padding:14px;border:1px dashed var(--gold);border-radius:12px;background:#0f1b2a;text-align:center}.fallback-panel .fallback-value{font-size:1.35rem;font-weight:800;color:var(--gold);direction:ltr}.fallback-panel .fallback-label{font-weight:700;margin:6px 0}
+.magic-cell{position:relative;min-height:43px;background:#0f1b2a;border:1px solid var(--line);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:750;color:var(--txt);font-variant-numeric:tabular-nums;padding:4px;font-size:clamp(.72rem,2.8vw,1rem)}
+.magic-cell.key{border:2px solid #f4d58d;color:#f4d58d}.magic-cell.elemental-key{outline:2px dashed #83c5be;outline-offset:-4px}
+.magic-cell.lock{border:2px solid #83c5be;color:#83c5be}
+.magic-cell small{position:absolute;bottom:1px;right:2px;font-size:.52rem;line-height:1;color:var(--gold)}
+.attr-list{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.attr-item{background:#0f1b2a;border-radius:8px;padding:8px;font-size:.83rem}
+.attr-item b{display:block;color:var(--gold);margin-bottom:3px}
+.moon-live{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.moon-live .result{min-height:76px}
+.moon-live .value{font-size:1.05rem}
+.current-mansion td{background:#294a50;color:#fff2c9;font-weight:800}
+.mansion-notes td{vertical-align:top}
+@media(max-width:420px){.moon-live{grid-template-columns:1fr 1fr}}
+#skyCanvas{display:block;width:100%;height:auto;aspect-ratio:1/1;background:#0b1422;border:1px solid var(--line);border-radius:14px;margin:12px auto}
+.aspect-row{background:#0f1b2a;border:1px solid var(--line);border-radius:10px;padding:11px;margin:9px 0;line-height:1.7}
+.decision{border-right:4px solid var(--gold);background:#302b20;border-radius:10px;padding:13px;margin:12px 0;line-height:1.8}
+.sky-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:.82rem;color:var(--muted)}
+.sky-legend span{background:#0f1b2a;border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+@media(max-width:420px){.attr-list{grid-template-columns:1fr}.magic-cell{min-height:35px}}
+#printSheet{display:none}
+@media print{
+  @page{size:auto;margin:12mm}
+  html,body{background:#fff!important;color:#111!important;padding:0!important;margin:0!important;width:100%!important;min-height:0!important}
+  body>main{display:block!important;max-width:none!important;width:100%!important;margin:0!important;padding:0!important}
+  body>main>*:not(#printSheet){display:none!important}
+  body>main>#printSheet{display:block!important;visibility:visible!important;position:static!important;inset:auto!important;width:100%!important;min-height:1px!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;border:0!important;background:#fff!important;color:#111!important;font-family:Arial,Tahoma,sans-serif;direction:rtl;text-align:right;opacity:1!important;content-visibility:visible!important}
+  #printSheet *{visibility:visible!important;color:#111!important;opacity:1!important;text-shadow:none!important;box-shadow:none!important}
+  #printSheet h1{font-size:20px;margin:0 0 14px;color:#111;break-after:avoid}
+  #printSheet h2{font-size:16px;color:#111;margin:18px 0 8px;break-after:avoid}
+  #printSheet p{color:#111;line-height:1.7;margin:6px 0;white-space:normal;overflow-wrap:anywhere}
+  #printSheet .print-item{display:block!important;border:1px solid #aaa;border-radius:5px;padding:9px;margin:8px 0;break-inside:avoid;page-break-inside:avoid}
+}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:12px}
+</style>
+</head>
+<body><main>
+<div class="card" id="locationPanel">
+<h1>الهيئة الفلكية</h1>
+<p class="small muted">إصدار متابعة الإصلاحات: الحسابات العددية والأوفاق تخضع للتحقق الرياضي داخل البرنامج؛ أضيف تقسيم البحث الزمني إلى دفعات غير متزامنة لإتاحة تحديث الواجهة. أضيف مختبر تحميل Swiss Ephemeris عبر WebAssembly والاستعلام المرجعي من JPL Horizons؛ لا تُستبدل الحسابات الأساسية تلقائيًا قبل نجاح اختبار المحركين ومقارنة الإعدادات.</p>
+<div class="nav-grid" role="navigation" aria-label="الأقسام الرئيسية">
+ <button type="button" class="active" data-target="locationPanel">1 · موقعي الحالي GPS</button>
+ <button type="button" data-target="number">2 · الهيئة والحساب</button>
+ <button type="button" data-target="planetaryCard">3 · الكواكب والساعات</button>
+ <button type="button" data-target="starsCard">4 · النجوم والمنازل القمرية</button>
+ <button type="button" data-target="awfaqSection">5 · الأوفاق والعناصر</button>
+ <button type="button" data-target="skyCard">6 · خريطة السماء والزوايا</button>
+</div>
+<p class="small ok">النسخة المراجعة: حساب الاسم والطالع والساعات، موضع القمر والمنزلة الحسابية، العناصر وطبائع الكواكب والنجوم، والأوفاق المختبرة والبدائل الحسابية المعلّمة</p>
+<p>الموقع حسب GPS أو الإحداثيات اليدوية · الأبراج الاستوائية · التوقيت حسب المنطقة الزمنية المختارة</p>
+<label for="number">أدخل الرقم</label>
+<input id="number" type="text" inputmode="numeric" pattern="[0-9٠-٩]+" placeholder="اكتب رقمًا صحيحًا موجبًا أو احسب الاسم">
+<div class="result" style="margin-top:12px">
+ <strong>حساب الاسم بحساب الجُمّل الكبير</strong>
+ <label for="nameInput" style="margin-top:8px">اكتب الاسم أو الأسماء المطلوبة</label>
+ <input id="nameInput" type="text" placeholder="اكتب الاسم أو العبارة المطلوبة">
+ <button id="nameCalc" type="button" style="margin-top:8px">احسب قيمة الاسم وضعها في خانة الرقم</button>
+ <p class="small muted">قاعدة هذا البرنامج: ة تُحسب هاءً = 5، وى (الألف المقصورة) تُحسب ياءً = 10، والياء ي = 10. المسافات لا تُحسب.</p>
+ <p class="small" id="nameBreakdown">الخانة فارغة. اكتب الاسم ثم احسب قيمته.</p>
+</div>
+<div class="grid">
+<div><label for="lat">خط العرض (Latitude)</label><input id="lat" type="number" step="0.000001" value="26.149857" placeholder="يُملأ من GPS أو يدويًا"></div>
+<div><label for="lon">خط الطول (Longitude)</label><input id="lon" type="number" step="0.000001" value="32.730960" placeholder="يُملأ من GPS أو يدويًا"></div>
+</div>
+<label for="tzMode">التوقيت المحلي المستخدم في الحساب</label>
+<select id="tzMode"><option value="auto" selected>تلقائي حسب المنطقة الزمنية المضبوطة على الهاتف</option><option value="Africa/Cairo">مصر (Africa/Cairo)</option><option value="UTC">التوقيت العالمي UTC</option><option value="2">إزاحة ثابتة UTC+2</option><option value="3">إزاحة ثابتة UTC+3</option><option value="custom">منطقة زمنية مخصصة من الحقل التالي</option></select>
+<label for="tzCustom">منطقة زمنية أخرى (اختياري – اسم IANA)</label>
+<input id="tzCustom" type="text" placeholder="مثال: Asia/Riyadh أو Europe/London">
+<p class="small muted">الوضع التلقائي يستخدم المنطقة الزمنية المضبوطة في الهاتف، ويتبع تغيّر التوقيت الصيفي حسب قاعدة بيانات الجهاز. لاستخدام الحقل اليدوي اختر أولًا «منطقة زمنية مخصصة من الحقل التالي» ثم أدخل اسم IANA. عند السفر فعّل «المنطقة الزمنية التلقائية» في الهاتف. GPS يعطي الإحداثيات ولا يحدد قانون التوقيت المحلي وحده. عند الضغط على زر GPS تُسجل قراءة فعلية من الهاتف مع دقة الموقع بالمتر؛ الإحداثيات المرجعية ليست قراءة حية.</p>
+<label for="days">ابحث عن موعد خلال</label>
+<select id="days"><option value="7">7 أيام — اختبار سريع</option><option value="14" selected>14 يومًا — موصى به للهاتف</option><option value="30">30 يومًا</option><option value="90">90 يومًا — بحث طويل</option><option value="180">180 يومًا — ثقيل</option><option value="365">365 يومًا — ثقيل جدًا</option></select>
+<p class="small muted">تحسين أداء: البحث يفحص كل دقيقة مع ثلاث عينات داخل الدقيقة. أصبح التنفيذ يُجزّأ إلى دفعات قصيرة مع إتاحة تحديث الواجهة بين الدفعات؛ وهذا ليس Web Worker ولا يجعل الحساب أسرع بالضرورة، لكنه يقلل تجمّد الواجهة. ابدأ بـ 7 أو 14 يومًا على الهاتف.</p>
+<div class="grid"><button id="locate" type="button">حدّث الإحداثيات من GPS</button><button id="useQena" type="button">استخدم موقع الحميدات – نجع منصور</button></div>
+<p id="locationStatus" class="small muted" role="status" aria-live="polite">إحداثيات مرجعية يدوية للحميدات – نجع منصور، قنا: 26.149857 شمالًا، 32.730960 شرقًا. هذه ليست قراءة GPS مباشرة؛ اضغط زر GPS لاستبدالها بموقع الهاتف الحالي.</p>
+<p class="small" id="locationMap" hidden></p>
+<button id="go" type="button">احسب البرج والكوكب وابحث عن الموعد</button>
+<button id="openSky" type="button">اعرض خريطة السماء والاتصالات الآن</button>
+</div>
+<div class="card" id="numberResult" hidden>
+<h2>نتيجة القسمة</h2>
+<div class="grid">
+<div class="result">القسمة على 12<div class="value" id="sign"></div><div class="muted small" id="r12"></div></div>
+<div class="result">القسمة على 7<div class="value" id="planet"></div><div class="muted small" id="r7"></div></div>
+</div>
+<p class="small" id="math"></p>
+<p class="notice small">تنبيه منهجي: التصنيف الناتج من قسمة الرقم لا يحدد مواقع الكواكب أو القمر أو النجوم الفعلية في السماء. جداول النجوم وطبائعها مرجعية تراثية وليست رصدًا آنيًا أو اقترانات محسوبة.</p>
+<div class="result" style="margin-top:10px"><strong>طبيعة البرج والكوكب والعنصر التقليدي</strong><div class="value" id="signElement" style="font-size:1rem"></div><div class="value" id="planetNature" style="font-size:1rem"></div><p class="small muted">البرج له عنصر رباعي ثابت في التقسيم الغربي الشائع. أما الكواكب فتُوصف في بطليموس بالحرارة والبرودة والرطوبة واليبوسة؛ ولا يصح تحويل كل كوكب إلى عنصر واحد بلا تحفظ.</p></div>
+<div class="result" style="margin-top:10px"><strong>امتزاج طبيعة الكوكب مع عنصر البرج</strong><div class="value" id="temperamentMatch" style="font-size:1rem">—</div><p class="small muted" id="temperamentExplanation">تُقارن الكيفيتان: حار/بارد ورطب/يابس. التطابق في الكيفيتين أقوى، والاشتراك في كيفية واحدة توافق جزئي. هذا فحص مزاجي تقليدي، وليس تحديدًا لموضع المفتاح داخل شبكة الوفق.</p></div>
+<div class="result" style="margin-top:10px"><strong>أعضاء الجسم المنسوبة تقليديًا إلى البرج الناتج (Zodiac Man)</strong><div class="value" id="bodyResult" style="font-size:1rem"></div><p class="small muted">هذه مقابلات رمزية تاريخية ضمن نظام Melothesia، وليست تشخيصًا طبيًا أو توصية علاجية.</p></div>
+<div class="result"><strong>المعدن المنسوب تقليديًا للكوكب</strong><div class="value" id="metalResult"></div></div>
+<div class="result" style="margin-top:10px"><strong>البخور/العطر في جدول الأرومات السبع المنسوب إلى هرمس كما نقله أغريبا</strong><div class="value" id="incenseResult"></div></div>
+<p class="small muted">هذه نسب تاريخية رمزية تختلف بين المؤلفين، وليست وصفة أو توصية طبية. لا تحرق مواد مجهولة أو سامة، ولا تستنشق الدخان.</p>
+</div>
+<div class="card" id="appointment" hidden>
+<h2>قبول الموعد: فترات البحث المستوفية للمعيار</h2>
+<p class="small muted">يُقبل الموعد داخل معيار البرنامج فقط إذا اجتمع الطالع المطلوب وساعة الكوكب، ووجد تسديس أو تثليث واحد على الأقل بين كوكب الرقم أو حاكم البرج وبقية الكواكب، ولم توجد تربيعات أو مقابلات أو اقترانات ضمن الهامش وفق معيار النسخة الحالي. تُعرض كل فترة متصلة من الدقائق الكاملة المقبولة إذا بلغت دقيقة واحدة على الأقل؛ ووقت النهاية هو حدّ التوقف غير المشمول (أي إن آخر دقيقة مقبولة تسبق وقت النهاية). يُعاد فحص الشروط عند كل دقيقة، مع اختبار أول ووسط وآخر الدقيقة. رفض لحظة معينة لا يعني رفض الدقائق التالية أو اليوم كله؛ أما رفض إنشاء الوفق لعدد ورتبة فيتعلق بطريقة البناء والعدد، ولا يتغير بمرور الوقت. هذا قبول حسابي داخل النموذج التقريبي، وليس ضمانًا علميًا أو اعتمادًا فلكيًا احترافيًا قبل المقارنة بأفيميرس موثوق.</p>
+<div id="status"></div>
+<div id="dates"></div>
+<button id="printPositiveTimes" type="button">طباعة المواعيد الإيجابية فقط</button>
+<details class="result"><summary>سجل الفترات المرفوضة وأسباب الرفض</summary><div id="rejectedLog" class="small muted">يظهر السجل بعد البحث عن المواعيد.</div></details>
+</div>
+<div class="card" id="skyCard" hidden>
+<h2>خريطة السماء الفلكية والاتصالات المحسوبة بالنموذج</h2>
+<p class="small">خريطة استوائية لمواضع الأجرام السبعة على دائرة البروج، مع خطي الطالع والنازل (الغارب؛ مقابل الطالع 180°) المحسوبين لموقع GPS. هذه خريطة فلكية حسابية وليست صورة فوتوغرافية للسماء ولا تحدد وحدها ما تراه العين فوق الأفق. تعرض الشمس والقمر والكواكب السبعة والطالع؛ النجوم الثابتة غير مرسومة بعد لأن فهرس الصفحة الحالي يسرد أسماءها ولا يتضمن إحداثيات فلكية مؤرخة.</p>
+<label for="skyDateTime">التاريخ والوقت المحليان على الهاتف</label>
+<p class="small muted">يُدخل هذا الحقل بتوقيت الجهاز المحلي، ثم يُعرض وقت الحساب وفق المنطقة الزمنية المختارة أعلاه. عند اختيار UTC+2 أو UTC+3 تكون الإزاحة ثابتة ولا تتبع التوقيت الصيفي.</p>
+<input id="skyDateTime" type="datetime-local">
+<div class="grid">
+ <div><label for="aspectOrb">هامش الزاوية (Orb) بالدرجات</label><select id="aspectOrb">
+<option value="1">1° — ضيق جدًا: لا يقبل إلا الاتصال القريب للغاية من الدقة</option>
+<option value="2">2° — ضيق: فحص متشدد واتصالات أقل</option>
+<option value="3">3° — ضيق إلى متوسط: يقبل الاتصالات القريبة</option>
+<option value="4">4° — متوسط محدود: انحراف صغير</option>
+<option value="5">5° — متوسط: انحراف أكبر قليلًا</option>
+<option value="6" selected>6° — متوسط واسع: الاختيار الافتراضي</option>
+<option value="7">7° — واسع: قد تدخل اتصالات أبعد</option>
+<option value="8">8° — واسع: يزيد عدد الاتصالات الداخلة في الفحص</option>
+<option value="9">9° — واسع جدًا: يحتاج إلى حذر في التفسير</option>
+<option value="10">10° — واسع جدًا: يقبل اتصالات أبعد نسبيًا</option>
+<option value="11">11° — موسّع جدًا: للتجربة والمقارنة</option>
+<option value="12">12° — موسّع جدًا: أوسع نطاق في هذه القائمة</option>
+</select><p id="orbHelp" class="small muted" aria-live="polite">6 درجات: يُقبل الاتصال إذا لم يزد انحرافه عن الزاوية الدقيقة على 6°. هذا اختيار تشغيلي قابل للتغيير، وليس حدًا موحدًا في جميع المدارس.</p></div>
+ <div><label for="workType">نوع الأمر الذي تريد تقييمه</label><select id="workType"><option value="job">التقديم على عمل أو مقابلة</option><option value="start">بدء مشروع أو مهمة</option><option value="contract">توقيع عقد أو اتفاق</option><option value="money">شراء أو بيع أو مال</option><option value="talk">مراسلة أو تفاوض</option><option value="study">دراسة أو تعلّم</option><option value="general">أمر عام</option></select></div>
+ <p class="small muted">اختيار نوع الأمر يخصص الإرشاد النصي عند فحص وقت بعينه؛ لا يغيّر قائمة المواعيد المحسوبة، فهي تعتمد على البرج وساعة الكوكب والاتصالات وهامش الزاوية.</p>
+</div>
+<div class="grid"><button id="skyNow" type="button">اعرض السماء الآن</button><button id="skyUpdate" type="button">احسب التاريخ والوقت المختارين</button></div>
+<div class="result"><strong>بيانات الحساب</strong><p id="skyMeta" class="small">—</p></div>
+<canvas id="skyCanvas" width="640" height="640" aria-label="خريطة دائرة البروج ومواقع الكواكب"></canvas>
+<div class="sky-legend"><span>● الشمس والقمر والكواكب: مواضع حسابية</span><span>خط الطالع: الأفق الشرقي</span><span>النازل: مقابل الطالع 180°</span><span>خطوط الزوايا: الاتصالات الداخلة في هامش الحساب</span></div>
+<h3>الزوايا بين كوكب الرقم وحاكم البرج وبقية الكواكب</h3>
+<div id="aspectResults" aria-live="polite"></div>
+<div class="decision" id="decisionPanel"><strong>الحكم المختصر:</strong> <strong id="decisionVerdict">—</strong><p id="decisionText">—</p></div>
+<p class="notice small">قاعدة مهمة: «افعل» هنا تعني خطوة تحضيرية منخفضة المخاطر وفق القراءة الرمزية التقليدية، ولا تعني ضمان نجاح العمل. لا توقّع عقدًا أو تدفع مالًا أو تترك وظيفة أو تؤخر علاجًا اعتمادًا على زاوية فلكية. افحص الوقائع والشروط والمخاطر بنفسك.</p>
+<p class="small muted">منهج الزوايا: بطليموس، «الرباعيات» Tetrabiblos، الكتاب الأول، الفصل 13 يشرح التسديس 60° والتربيع 90° والتثليث 120° والمقابلة 180°، ويصف التثليث والتسديس بالانسجام والتربيع والمقابلة بالتنافر ضمن مذهبه. الاقتران 0° يُعرض هنا كاجتماع جسمي، وتختلف دلالته بحسب الكوكبين. هامش 6° الافتراضي اختيار تشغيلي قابل للتعديل، وليس حدًا تراثيًا موحدًا بين جميع المؤلفين. <a href="https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/1B%2A.html" target="_blank" rel="noopener">قراءة الفصل 13 من بطليموس</a>.</p>
+<p class="small muted">دقة الكواكب: مواضع الشمس والقمر محسوبة بمعادلات مختصرة، والكواكب الخمسة بمدارات كبلرية تقريبية؛ ولا يستخدم هذا الملف مكتبة Swiss Ephemeris أو JPL DE441 مباشرة. لذلك لا تُعامل درجات الاتصالات أو حدود دقائق المواعيد كقيم نهائية. المقارنة المرجعية المنشورة عند 0h UT تؤيد قرب بعض مواضع لقطة 17 ديسمبر 2026 من الجدول، لكنها لا تصادق وحدها على كل دقيقة من الفترات التي يعثر عليها البحث. لا تعتمد الموعد قبل إعادة حساب اللحظة نفسها بأفيميرس موثوق وإعدادات geocentric/apparent متطابقة. المحرك الأساسي القديم لا يستدعي هذه المكتبات تلقائيًا؛ أضيف مختبر منفصل لتحميل Swiss Ephemeris والاستعلام من JPL Horizons ومقارنة مواضع الأجرام السبعة. لا تُستخدم نتائجهما في الطالع أو المواعيد أو البحث الزمني حتى الآن؛ يلزم توحيد إعدادات apparent/geocentric أو topocentric واختبارها قبل هذا الربط. <a href="https://www.astro.com/swisseph/swephprg.htm" target="_blank" rel="noopener">وثائق Swiss Ephemeris</a>. «مقبل/مدبر» يقدّر من مقارنة الهامش بعد ست ساعات.</p>
+</div>
+<div class="card" id="awfaqSection">
+<h2>قسم الأوفاق والعناصر</h2>
+<p class="small muted">يتجدد الوفق ومشتقاته تلقائيًا عند تغيير العدد. ويمكنك أيضًا حساب الاسم ووضع قيمته في خانة العدد.</p>
+<div id="awfaqGate" class="small muted" role="status">لم تُعرض نتيجة بعد؛ سيظهر الوفق فقط إذا اجتاز شروط التحقق كاملة، وإلا سيظهر سبب الرفض دون شبكة بديلة.</div>
+<div class="result" id="combinedCompatibility" aria-live="polite" style="margin-top:10px">
+ <strong>الحكم الجامع: الوفق + المواعيد + شرط المفتاح</strong>
+ <p id="squareAcceptanceState" class="small muted">قبول المربع: لم يُفحص بعد.</p>
+ <p id="appointmentAcceptanceState" class="small muted">قبول الموعد: لم يُفحص بعد.</p>
+ <p id="keyAcceptanceState" class="small muted">شرط المفتاح: لم يُفحص بعد.</p>
+ <p id="fullCompatibilityState" class="small muted">التوافق الجامع: لم يصدر حكم بعد.</p>
+ <p class="small muted">لا يصدر حكم «توافق جامع» إلا إذا اجتاز المربع التحقق الحسابي، واجتاز موعد واحد على الأقل شروط الطالع وساعة الكوكب والاتصالات، وثبت شرط المفتاح وموضعه بقاعدة معلنة ومرجع مناسب للرتبة. إذا لم يتوفر مفتاح عنصري موثق للرتبة، تبقى النتيجة غير محسومة ولا يُستبدل أصغر رقم بالمفتاح العنصري. قبول المربع وحده لا يعني قبول الموعد، وقبول الموعد وحده لا يعني صحة المربع. هذا حكم داخل النموذج الحسابي، وليس ضمانًا لنتيجة عملية أو إثباتًا علميًا.</p>
+</div>
+<details class="result" id="awfaqTestPanel"><summary><strong>سجل الاختبارات الداخلية (اضغط للفتح)</strong></summary><p class="small muted">يعرض ملخصًا مختصرًا فقط، وتُخفى تفاصيل الحالات حتى لا تطول الصفحة. الاختبارات الحسابية لا تثبت توافقًا فلكيًا أو تراثيًا.</p><button id="runAwfaqTests" type="button">تشغيل الاختبارات</button><div id="awfaqTestSummary" class="small" aria-live="polite">لم تُشغّل الاختبارات بعد.</div><div id="awfaqTestLog" class="small muted" style="max-height:180px;overflow:auto"></div></details>
+<div class="card" id="awfaqCard" hidden>
+<h2>الوفق الكوكبي والعناصر</h2>
+<p class="small">تُختار رتبة الوفق من الكوكب المستخرج من الرقم وفق الجدول: زحل 3×3، المشتري 4×4، المريخ 5×5، الشمس 6×6، الزهرة 7×7، عطارد 8×8، القمر 9×9. العدد المدخل هو مجموع كل صف وعمود وقطر إذا أمكن إنشاء مربع صحيح مستوفٍ للشروط.</p>
+<div class="notice small"><strong>نطاق البحث الرياضي في هذه النسخة:</strong> السيامية بالاتجاهين للرتب الفردية، المتمم العددي، الدورانات والانعكاسات، التحويلات الخطية، أقنعة التصحيح المتوازنة المحدودة، طريقة المتممات للرتب الزوجية المضاعفة للأربعة، وطريقتا Strachey وLUX للرتبة 6×6، مع بذرتين تجريبيتين إضافيتين، فضلًا عن القوالب العنصرية الأربعة 4×4. لا تمثل هذه الطرق جميع عائلات المربعات السحرية المعروفة؛ لذلك عدم العثور على حل يعني أن نطاق البحث الحالي لم يجده، وليس استحالة عامة. مرجع LUX: <a href="https://mathworld.wolfram.com/MagicSquare.html" target="_blank" rel="noopener">Wolfram MathWorld — Magic Square</a>.</div>
+<p class="small muted">لرتبة المشتري 4×4 أضيف قالبًا عنصريًا مستقلًا: أربعة قوالب للنار والأرض والهواء والماء، والمفتاح العنصري هو أول خانة في القالب. المرجع المتاح: <em>إحياء أصول الحكمة</em>، نسخة تجميعية 2026، ص 160–161؛ تعرض الأوفاق الأربعة وتصرّح بأن أول خانة هي المفتاح. <a href="https://www.amori.ca/ihya.pdf#page=161" target="_blank" rel="noopener">فتح الصفحتين 160–161</a>. تحويل القالب إلى الثابت المدخل هنا تكييف رياضي برمجي، وليس نقلًا حرفيًا لطريقة الكتاب.</p>
+<div class="grid">
+ <div class="result"><strong>رقم الاسم/السؤال</strong><div class="value" id="awfaqNumber">—</div></div>
+ <div class="result"><strong>الكوكب الذي يحدد رتبة الوفق</strong><div class="value" id="awfaqPlanet">—</div></div>
+ <div class="result"><strong>البرج وعنصره</strong><div class="value" id="awfaqSignElement">—</div></div>
+ <div class="result"><strong>مجموع الصف والعمود والقطر</strong><div class="value" id="awfaqConstant">—</div></div>
+</div>
+<div class="result"><strong>فحص التوافق</strong><p id="awfaqRankInfo" class="small">—</p><p id="awfaqCompatibility" class="small muted">—</p></div>
+<p class="small muted">في قالب المشتري 4×4 يُعرض مفتاحان وفق مصدرين/اصطلاحين: مفتاح الأصول الثمانية = أصغر خانة، ومفتاح الوفق العنصري = أول خانة في القالب. لا نخلط بينهما. أما الرتب الأخرى فلا ننسب إليها مفتاحًا عنصريًا من هذا المصدر ما لم يظهر نص أو قالب مماثل.</p>
+<p class="small muted">مرجع رياضي للمقارنة: Stephen Ruberg, “An Infinite Number of 4 × 4 Magic Squares”, Pi Mu Epsilon Journal, Vol. 7, No. 5 (1981), pp. 299–301. يعرض المقال مربعات 4×4 بثوابت 34 و35 و36 و37، ويشرح توليد عائلات أخرى بإضافة عدد ثابت إلى الخانات. هذا يثبت الإمكان الرياضي لهذه الثوابت، لكنه لا يثبت أن القوالب العنصرية المعروضة هنا نقل حرفي من المقال أو أنها قوالب تراثية. <a href="https://www.pme-math.org/journal/issues/PMEJ.Vol.7.No.5.pdf#page=6" target="_blank" rel="noopener">فتح المقال الرياضي</a>.</p>
+<p class="small muted" id="awfaqMethod"></p>
+<h3>الأصول الثمانية ومواضعها</h3>
+<div id="awfaqAttributes" class="attr-list"></div>
+<div id="elementalKeyInfo" class="result small" hidden></div>
+<div id="awfaqGrid" class="magic-grid" aria-label="شبكة الوفق"></div>
+<p class="small ok" id="awfaqCheck"></p>
+<p class="small muted">المفتاح هو أصغر خانة في المربع، ويُعرض معه موضعه (الصف والعمود)؛ والمغلاق أكبر خانة. هذا تعريف حسابي تشغيلي لا يثبت وحده موضعًا عنصريًا تراثيًا. وتُعرض الأصول الثمانية: المفتاح، والمغلاق، والعدل، والضلع والوفق، والمساحة، والضابط، والغاية، والأصل. صيغها هنا حسابية تشغيلية، ولا تُنسب إلى مخطوط بعينه دون توثيق. رتبة المربع ليست خانة داخلية. القيم المشتقة تُعرض خارج المربع ولا تُسند إليها مواضع مصطنعة. قالب 4×4 العنصري يختار عنصره من البرج المستخرج؛ ولا يُغيّر البرج أو الكوكب.</p>
+</div>
+<div class="card">
+<h2>القواعد المعتمدة</h2>
+<h3>قيم حروف حساب الجُمّل الكبير</h3>
+<table><tr><th>الحروف</th><th>القيمة</th><th>الحروف</th><th>القيمة</th></tr>
+<tr><td>ا ب ج د ه و ز ح ط</td><td>1 إلى 9</td><td>ي ك ل م ن س ع ف ص</td><td>10 إلى 90</td></tr>
+<tr><td>ق ر ش ت ث خ ذ ض ظ غ</td><td>100 إلى 1000</td><td>ة</td><td>5 مثل ه</td></tr>
+<tr><td>ى</td><td>10 مثل ي</td><td>المسافة</td><td>لا تُحسب</td></tr></table>
+<p class="small muted">تُحوّل الهمزات فوق الألف وتحتها إلى ألف، والهمزة على الواو إلى واو، والهمزة على الياء إلى ياء. الهمزة المنفردة لا تدخل في الجمع في هذه النسخة.</p>
+
+<table><tr><th>الباقي من 12</th><th>البرج</th></tr>
+<tr><td>1 إلى 12</td><td>الحمل، الثور، الجوزاء، السرطان، الأسد، العذراء، الميزان، العقرب، القوس، الجدي، الدلو، الحوت</td></tr></table>
+<table><tr><th>الباقي من 7</th><th>الكوكب</th></tr>
+<tr><td>1</td><td>الشمس</td></tr><tr><td>2</td><td>القمر</td></tr><tr><td>3</td><td>المريخ</td></tr><tr><td>4</td><td>عطارد</td></tr><tr><td>5</td><td>المشتري</td></tr><tr><td>6</td><td>الزهرة</td></tr><tr><td>7</td><td>زحل</td></tr></table>
+<p class="small">يُعامل باقي القسمة صفر على أنه 12 للأبراج و7 للكواكب. ترتيب استخراج الكوكب من الرقم هو جدولك الخاص، أما ساعات الكواكب فتستخدم ترتيب السلسلة الكلدانية التقليدي.</p>
+</div>
+
+<div class="card">
+<h2>المعادن السبعة المنسوبة للكواكب</h2>
+<p class="small">هذا هو الجدول الكوكبي الشائع في التقليد الخيميائي الوسيط/الأوروبي؛ وهو جدول تاريخي رمزي، لا وصف علمي لخواص المعادن.</p>
+<table><tr><th>الكوكب</th><th>المعدن</th></tr>
+<tr><td>الشمس</td><td>الذهب</td></tr><tr><td>القمر</td><td>الفضة</td></tr><tr><td>المريخ</td><td>الحديد</td></tr><tr><td>عطارد</td><td>الزئبق (الفضة السائلة)</td></tr><tr><td>المشتري</td><td>القصدير</td></tr><tr><td>الزهرة</td><td>النحاس</td></tr><tr><td>زحل</td><td>الرصاص</td></tr></table>
+<p class="notice small">تنبيه سلامة: الزئبق والرصاص سامّان. ذكرهما هنا تاريخي فقط؛ لا تلمسهما ولا تسخنهما ولا تستخدمهما في أي عمل منزلي.</p>
+</div>
+<div class="card">
+<h2>البخور والروائح في جدول الأرومات السبع</h2>
+<p class="small">ينقل أغريبا في «الفلسفة الخفية» (Three Books of Occult Philosophy، الكتاب الأول، الفصل 44) جدولًا منسوبًا إلى هرمس للأرومات السبع. هذه القائمة الختامية تختلف عن وصفات الأبخرة المنفصلة التي يوردها الفصل نفسه لكل كوكب.</p>
+<table><tr><th>الكوكب</th><th>الرائحة/المادة المذكورة</th></tr>
+<tr><td>زحل</td><td>جذر Pepper-wort (اسم نباتي تاريخي لا أجزم بتعيينه الحديث)</td></tr><tr><td>المشتري</td><td>جوزة الطيب</td></tr><tr><td>المريخ</td><td>Lignum aloes (خشب عطري؛ لا نبات الألوة الطبية، والتعيين النباتي الحديث يحتاج تحقيقًا)</td></tr><tr><td>الشمس</td><td>المستكة</td></tr><tr><td>الزهرة</td><td>الزعفران</td></tr><tr><td>عطارد</td><td>القرفة</td></tr><tr><td>القمر</td><td>الآس</td></tr></table>
+<p class="small muted">هذه إحالات تاريخية وليست تعليمات لصنع خلطة أو حرقها. لا تستخدم نباتات سامة أو مجهولة، ولا تحرق مسحوقًا أو راتنجًا في مكان مغلق. وقد تختلف النسب في كتب أخرى.</p>
+</div>
+<div class="card">
+<h2>الأعضاء المنسوبة إلى الأبراج الاثني عشر</h2>
+<p class="small">هذا هو نظام «تقسيم الجسد على البروج» (Melothesia / Zodiac Man) المعروف في التراث الفلكي القديم والوسيط. المقصود رموز تاريخية، وليس تشخيصًا طبيًا أو دليلًا علاجيًا.</p>
+<table><tr><th>البرج</th><th>الأعضاء والأجزاء المنسوبة تقليديًا</th></tr>
+<tr><td>الحمل</td><td>الرأس والوجه، ومنهما العينان والمنخار/الأنف والأذنان والفم</td></tr>
+<tr><td>الثور</td><td>العنق والحلق ومؤخرة الرقبة</td></tr>
+<tr><td>الجوزاء</td><td>الكتفان والإبطان والذراعان واليدان والأصابع</td></tr>
+<tr><td>السرطان</td><td>الصدر والثديان والأضلاع والرئتان</td></tr>
+<tr><td>الأسد</td><td>القلب والظهر والجوانب ولوحا الكتف</td></tr>
+<tr><td>العذراء</td><td>البطن والأمعاء</td></tr>
+<tr><td>الميزان</td><td>السرة والخاصرتان وأسفل الظهر/القطنية والأرداف والكليتان</td></tr>
+<tr><td>العقرب</td><td>المنطقة الأربية والأعضاء التناسلية والمستقيم</td></tr>
+<tr><td>القوس</td><td>الوركان والفخذان، ويُلحق به الكبد في بعض الجداول</td></tr>
+<tr><td>الجدي</td><td>الركبتان والعظام والجلد في بعض الجداول</td></tr>
+<tr><td>الدلو</td><td>الساقان وأسفل الساق والسمانتان والكاحلان</td></tr>
+<tr><td>الحوت</td><td>القدمان وأصابع القدمين والأخمص والكعبان</td></tr>
+</table>
+<p class="small muted">هذا هو التقسيم التراثي المعروف باسم «تقسيم الجسد على البروج» (Melothesia / Zodiac Man). توجد اختلافات بين المخطوطات والمؤلفين؛ فبعض الجداول تفصل المنخار أو أجزاء أخرى بصورة مختلفة. هذه نسب رمزية تاريخية وليست تشريحًا طبيًا ولا وسيلة لتشخيص مرض أو اختيار علاج.</p>
+<p class="small muted">للمقارنة التاريخية: تعرض Astrodienst تفصيل الأنف ضمن أجزاء الرأس للحمل، والظهر ضمن الأسد، والقدمين ضمن الحوت؛ كما توثق دراسة منشورة عبر PubMed Central اختلاف جدول مخطوط باريسيني، وفيه تُنسب المنخران إلى الثور بدل الحمل.</p>
+</div>
+
+<div class="card" id="elementsCard">
+<h2>جدول العناصر الأربعة للأبراج</h2>
+<p class="small">التقسيم التقليدي الشائع في التنجيم الغربي: عنصر كل برج ثابت ضمن هذا النظام الرمزي، ولا يمثل عنصرًا كيميائيًا أو قياسًا فيزيائيًا.</p>
+<table><tr><th>العنصر</th><th>الأبراج</th><th>الصفة التقليدية</th></tr>
+<tr><td>النار</td><td>الحمل، الأسد، القوس</td><td>حار ويابس</td></tr>
+<tr><td>الأرض</td><td>الثور، العذراء، الجدي</td><td>بارد ويابس</td></tr>
+<tr><td>الهواء</td><td>الجوزاء، الميزان، الدلو</td><td>حار ورطب</td></tr>
+<tr><td>الماء</td><td>السرطان، العقرب، الحوت</td><td>بارد ورطب</td></tr></table>
+</div>
+<div class="card" id="planetaryCard">
+<h2>طبائع الكواكب السبعة وفق بطليموس</h2>
+<p class="small">هذا هو الوصف الكلاسيكي للكيفيات الأربع في «الرباعيات» لبطليموس، الكتاب الأول، الفصل الرابع. الكيفيات ليست عناصر كيميائية؛ والتشبيه بعنصر من العناصر أدناه تقريبي تعليمي فقط، ولا يُعامل كحكم أصلي مستقل.</p>
+<table><tr><th>الكوكب</th><th>الطبيعة التقليدية</th><th>المقابلة التقريبية</th></tr>
+<tr><td>زحل</td><td>بارد غالبًا ويابس بدرجة أقل</td><td>ترابيّ الطابع (تقريبًا)</td></tr>
+<tr><td>المشتري</td><td>حار ورطب، معتدل نسبيًا</td><td>هوائيّ الطابع (تقريبًا)</td></tr>
+<tr><td>المريخ</td><td>يابس ومحرق/حار</td><td>ناريّ الطابع (تقريبًا)</td></tr>
+<tr><td>الشمس</td><td>حارة ويابسة إلى حد ما</td><td>ناريّ الطابع (تقريبًا)</td></tr>
+<tr><td>الزهرة</td><td>معتدلة؛ تميل إلى الترطيب مع دفء معتدل</td><td>لا تنفرد بعنصر واحد</td></tr>
+<tr><td>عطارد</td><td>متغير؛ قد يجفف أو يرطب بحسب الحالة والاتصال</td><td>متغير، لا عنصر ثابت</td></tr>
+<tr><td>القمر</td><td>بارد ورطب؛ يغلب عليه الترطيب</td><td>مائيّ الطابع (تقريبًا)</td></tr></table>
+<p class="small muted">المصدر الأولي: بطليموس، Tetrabiblos، I.4؛ يصف الشمس بالتسخين والتجفيف، والقمر بالترطيب، وزحل بالتبريد والتجفيف، والمريخ بالتجفيف والإحراق، والمشتري بالتسخين والترطيب، والزهرة بالترطيب المعتدل، وعطارد بالتغير بين التجفيف والترطيب.</p>
+</div>
+<div class="card" id="enginePanel">
+<h2>حالة محركات الحساب الفلكي ومصادرها</h2>
+<p class="small">هذه لوحة حالة تنفيذية. التحسين الذي أُضيف في هذه النسخة هو تقسيم البحث إلى دفعات غير متزامنة على الخيط الرئيسي؛ لم يُنقل الحساب إلى Web Worker بعد. لا يُعلن أي محرك خارجي مستخدمًا قبل تضمين مكتبته/واجهته وبياناته والتحقق من نتائجها.</p>
+<table>
+<tr><th>المحرك</th><th>الحالة الفعلية في هذه النسخة</th><th>النطاق</th></tr>
+<tr><td>النموذج المحلي المختصر</td><td class="ok">يعمل داخل الملف</td><td>الشمس والقمر بمعادلات مختصرة، والكواكب الخمسة بعناصر مدارية كبلرية منخفضة الدقة؛ الشروق والغروب والطالع تقديرية.</td></tr>
+<tr><td>تقسيم البحث إلى دفعات</td><td class="ok">مُفعّل في هذه النسخة</td><td>إتاحة تحديث الواجهة كل 20 دقيقة مفحوصة تقريبًا؛ لا يغيّر المعادلات ولا يساوي Web Worker.</td></tr>
+<tr><td>Web Worker</td><td class="bad">لم يُدمج بعد</td><td>يتطلب نقل دوال الحساب واعتمادياتها إلى ملف عامل مستقل واختبار الرسائل والإلغاء والمتصفحات.</td></tr>
+<tr><td>Swiss Ephemeris عبر WebAssembly</td><td class="bad" id="swissEngineState">مهيأ للتحميل عند الطلب؛ لم يُختبر الاتصال بعد</td><td>تُحمّل مكتبة المتصفح وملفات Swiss Ephemeris القياسية من CDN عند ضغط زر التهيئة. يلزم اتصال إنترنت؛ لا تُخزّن المكتبة داخل هذا الملف ولا تعمل دون اتصال قبل تحميلها.</td></tr>
+<tr><td>JPL Horizons (مرجع بيانات JPL عبر الخادم)</td><td class="bad" id="jplEngineState">استعلام مباشر من خدمة NASA عند الطلب</td><td>يرسل البرنامج طلبًا مؤرخًا إلى API الرسمي ويقرأ طول الكسوف الظاهري الجغرافي من الكمية 31. الحساب على خوادم JPL وليس ملف DE441 محليًا؛ لا يتيح هذا الطلب اختيار ملف kernel يدويًا، لذلك لا نزعم أن ملف DE441 الخام قد دُمج داخل الصفحة.</td></tr>
+</table>
+<p class="small">روابط التوثيق الرسمية: <a href="https://www.astro.com/swisseph/swephprg.htm" target="_blank" rel="noopener">دليل Swiss Ephemeris</a> · <a href="https://www.astro.com/swisseph/swephinfo_e.htm" target="_blank" rel="noopener">ترخيص Swiss Ephemeris</a> · <a href="https://ssd-api.jpl.nasa.gov/doc/horizons.html" target="_blank" rel="noopener">توثيق JPL Horizons API</a>.</p>
+<p class="notice small">Swiss Ephemeris متاحة بترخيص AGPL-3.0 أو ترخيص احترافي مدفوع؛ هذا الإصدار يعتمد مسار AGPL للمكتبة الخارجية، ويجب نشر الشيفرة المصدرية الكاملة المتوافقة مع AGPL عند التوزيع/تقديم الخدمة. راجع شروط Astrodienst قبل النشر. لا يعني زر التحميل أن بيانات JPL DE441 الخام موجودة محليًا.</p>
+<div class="result" style="margin-top:10px">
+ <strong>مختبر مقارنة المحركات — مستقل عن نتائج الحساب المحلي</strong>
+ <label for="engineDate">التاريخ والوقت المراد حسابهما (UTC)</label>
+ <input id="engineDate" type="datetime-local">
+ <div class="grid" style="margin-top:8px">
+  <button type="button" id="loadSwissEngine">تحميل/تهيئة Swiss Ephemeris</button>
+  <button type="button" id="runSwissEngine" disabled>احسب مواضع Swiss</button>
+  <button type="button" id="runJplEngine">استعلم من JPL Horizons</button>
+  <button type="button" id="compareEngines">قارن النتائج المتاحة</button>
+ </div>
+ <p class="small muted" id="engineStatus" role="status" aria-live="polite">لم يبدأ التحميل. اختر التاريخ ثم حمّل المحرك؛ الاستعلامات الخارجية تحتاج اتصال إنترنت.</p>
+ <div id="engineResults" class="small" aria-live="polite">ستظهر النتائج هنا مع توضيح مصدر كل قيمة.</div>
+</div>
+</div>
+<div class="card" id="starsCard">
+<h2>طبائع النجوم الثابتة الخمسة عشر</h2>
+<p class="small">النسب التالية وفق تقليد طبائع النجوم المنسوب إلى بطليموس في «الرباعيات»، الكتاب الأول، الفصل التاسع. أسماء الكواكب هنا وصف رمزي تراثي لطبيعة النجم، وليست كواكب تحكمه فلكيًا. العمود الأخير يبيّن الكيفية الغالبة المستنتجة من مزج طبائع الكواكب، لا عنصرًا أصليًا نصّ عليه بطليموس.</p>
+<table><tr><th>النجم</th><th>الطبيعة الكوكبية المنقولة</th><th>الخلاصة الكيفية التقريبية</th></tr>
+<tr><td>الشعرى اليمانية · Sirius</td><td>المشتري + المريخ</td><td>حار؛ رطوبة/يبوسة مختلطة</td></tr>
+<tr><td>السماك الرامح · Arcturus</td><td>المريخ + المشتري</td><td>حار؛ رطوبة/يبوسة مختلطة</td></tr>
+<tr><td>السماك الأعزل · Spica</td><td>الزهرة + المريخ (في بطليموس)</td><td>دفء مع امتزاج الترطيب والتجفيف</td></tr>
+<tr><td>قلب الأسد · Regulus</td><td>المريخ + المشتري</td><td>حار؛ رطوبة/يبوسة مختلطة</td></tr>
+<tr><td>الدبران · Aldebaran</td><td>المريخ</td><td>حار/يابس</td></tr>
+<tr><td>قلب العقرب · Antares</td><td>المريخ + المشتري</td><td>حار؛ رطوبة/يبوسة مختلطة</td></tr>
+<tr><td>فم الحوت · Fomalhaut</td><td>الزهرة + عطارد (بحسب تحديد النجم اللامع في فم السمكة)</td><td>معتدل/مرطّب مع تغير عطارد</td></tr>
+<tr><td>رأس الغول · Algol</td><td>زحل + المشتري (في الجداول اللاحقة الشائعة)</td><td>بارد/حار ورطب/يابس؛ مركب</td></tr>
+<tr><td>منكب الجوزاء · Betelgeuse</td><td>المريخ + عطارد (في الجداول اللاحقة)</td><td>حار/يابس مع تغير عطارد</td></tr>
+<tr><td>رجل الجبار · Rigel</td><td>المشتري + زحل (في الجداول اللاحقة)</td><td>حار/رطب مع برودة/يبوسة؛ مركب</td></tr>
+<tr><td>النسر الواقع · Vega</td><td>الزهرة + عطارد (في الجداول اللاحقة)</td><td>معتدل/مرطّب مع تغير عطارد</td></tr>
+<tr><td>النسر الطائر · Altair</td><td>المريخ + المشتري (في الجداول اللاحقة)</td><td>حار؛ رطوبة/يبوسة مختلطة</td></tr>
+<tr><td>ذنب الدجاجة · Deneb</td><td>الزهرة + عطارد (طبيعة كوكبة الدجاجة عند بطليموس)</td><td>معتدل/مرطّب مع تغير عطارد</td></tr>
+<tr><td>رأس التوأم المقدم · Castor</td><td>عطارد</td><td>متغير</td></tr>
+<tr><td>رأس التوأم المؤخر · Pollux</td><td>المريخ</td><td>حار/يابس</td></tr></table>
+<p class="small muted">تنبيه توثيقي: بطليموس لا يسمي كل نجم من هذه القائمة الحديثة باسمه الفردي؛ بل يصف أحيانًا نجومًا داخل الكوكبة أو مواضعها. لذلك وُسمت بعض النسب بأنها من الجداول اللاحقة الشائعة، أو بأنها نسبة لطبيعة الكوكبة لا تعيين فردي مباشر. لا تُعامل هذه القائمة على أنها نقل حرفي موحّد لكل نجم.</p>
+</div>
+
+<div class="card" id="lunarMansionsCard">
+<h2>منازل القمر الثماني والعشرون</h2>
+<p class="small">أسماء المنازل بالترتيب العربي الشائع. الجدول هنا فهرس أسماء؛ لا يزعم أن حدود المنازل واحدة في جميع التقاليد. ولأغراض التقسيم الحسابي المتساوي فقط، طول كل منزلة = 360° ÷ 28 = 12°51′26″ تقريبًا، ويجب عدم الخلط بين هذا التقسيم وبين المنازل النجمية ذات الحدود/النجوم المرجعية المختلفة.</p>
+<div class="result" id="moonLivePanel">
+ <strong>موضع القمر الآن أو في التاريخ الذي تختاره</strong>
+ <label for="moonDateTime">التاريخ والوقت المحليان على الهاتف</label>
+ <input id="moonDateTime" type="datetime-local">
+ <div class="grid">
+  <button id="moonUseNow" type="button">استخدم الوقت الحالي</button>
+  <button id="moonUpdate" type="button">احسب موضع القمر</button>
+ </div>
+ <div class="moon-live">
+  <div class="result">البرج الاستوائي<div class="value" id="moonSign">—</div></div>
+  <div class="result">درجة القمر<div class="value" id="moonLongitude">—</div></div>
+  <div class="result">المنزلة وفق التقسيم الحسابي (28 قطاعًا متساويًا)<div class="value" id="moonMansionName">—</div><div class="small muted" id="moonMansionNumber"></div></div>
+  <div class="result">طور القمر والإضاءة<div class="value" id="moonPhase">—</div><div class="small muted" id="moonIllumination"></div></div>
+ </div>
+ <p class="small muted" id="moonMansionRange">حدود المنزلة: —</p>
+ <p class="small" id="moonMansionTradition">الخصيصة المنقولة تاريخيًا: —</p>
+ <p class="notice small" id="moonAccuracyNote">الحساب تقريبي لموضع القمر الجغرافي المركزي بطول فلكي استوائي. تقسيم المنازل هنا 28 قطاعًا متساويًا يبدأ من 0° الحمل؛ وليس رصدًا لمرور القمر بين نجوم المنازل أو حدوده النجمية القديمة. أطوار القمر الأساسية تُحدد عند فرق طول 0° و90° و180° و270°؛ راجع <a href="https://aa.usno.navy.mil/faq/moon_phases" target="_blank" rel="noopener">شرح المرصد البحري الأمريكي لأطوار القمر</a>. قرب الحد الفاصل قد يختلف تعيين المنزل باختلاف نظام الحساب.</p>
+ <p class="small"><strong>مقارنة تراثية موثقة:</strong> يذكر البوني في <em>شمس المعارف الكبرى</em>، الفصل الثالث «في أحكام المنازل الثمانية والعشرين الفلكيات» (ص 23–32)، منازل مرتبطة بنجومها، ويعرض طريقة تقليدية لعدّ المنازل من منزلة ابتداء الهلال بحسب الأيام، وتقسيم المنازل على البروج، ومواعيد طلوعها. لذلك لا يصح اعتبار القطاعات المتساوية المعروضة هنا هي طريقة البوني أو الحدود النجمية القديمة. وفي أسماء المنازل اختلاف نصي يجب إظهاره: يرد عند البوني «الطرفة» بدل «الطرف»، و«الخرثان» في موضع «الزبرة»، و«الزبانان» بدل «الزبانا» في الفهرس/التقسيم؛ لذلك أبقيت أسماء الجدول الحالي ولم أدمج الروايات بصمت. وفي نسخة الطوخي المصوّرة التي عُثر عليها، الصفحتان المطبوعتان 50–51 تعرضان أوجه برج القوس ومسائل الطالع؛ ولم يثبت بعد من الصفحات التي فُحصت نصٌّ يحدد قاعدة المنازل الثماني والعشرين عند الطوخي.</p>
+</div>
+<table><tr><th>رقم</th><th>المنزلة</th><th>رقم</th><th>المنزلة</th></tr>
+<tr data-mansion-pair="1"><td>1</td><td>الشرطان</td><td>15</td><td>الغفر</td></tr>
+<tr data-mansion-pair="2"><td>2</td><td>البطين</td><td>16</td><td>الزبانا</td></tr>
+<tr data-mansion-pair="3"><td>3</td><td>الثريا</td><td>17</td><td>الإكليل</td></tr>
+<tr data-mansion-pair="4"><td>4</td><td>الدبران</td><td>18</td><td>القلب</td></tr>
+<tr data-mansion-pair="5"><td>5</td><td>الهقعة</td><td>19</td><td>الشولة</td></tr>
+<tr data-mansion-pair="6"><td>6</td><td>الهنعة</td><td>20</td><td>النعائم</td></tr>
+<tr data-mansion-pair="7"><td>7</td><td>الذراع</td><td>21</td><td>البلدة</td></tr>
+<tr data-mansion-pair="8"><td>8</td><td>النثرة</td><td>22</td><td>سعد الذابح</td></tr>
+<tr data-mansion-pair="9"><td>9</td><td>الطرف</td><td>23</td><td>سعد بلع</td></tr>
+<tr data-mansion-pair="10"><td>10</td><td>الجبهة</td><td>24</td><td>سعد السعود</td></tr>
+<tr data-mansion-pair="11"><td>11</td><td>الزبرة</td><td>25</td><td>سعد الأخبية</td></tr>
+<tr data-mansion-pair="12"><td>12</td><td>الصرفة</td><td>26</td><td>الفرغ المقدم</td></tr>
+<tr data-mansion-pair="13"><td>13</td><td>العواء</td><td>27</td><td>الفرغ المؤخر</td></tr>
+<tr data-mansion-pair="14"><td>14</td><td>السماك</td><td>28</td><td>الرشاء</td></tr></table>
+<h3>الخصائص والأعمال المنسوبة إلى المنازل في النصوص التراثية</h3>
+<p class="small">الملخص التالي منسوب إلى أغريبا، «الفلسفة الخفية»، الكتاب الثاني، الفصل 33، الصفحات المطبوعة 285–289، ترجمة 1651. هو عرض تاريخي لما ذكره المؤلف عن كل منزلة، وليس تعليمات تنفيذية ولا دليلًا على أن هذه الأعمال تؤثر في الواقع. الأوصاف العدائية أو القسرية تُذكر للتوثيق فقط.</p>
+<table class="mansion-notes"><tr><th>رقم / المنزل</th><th>ما نُسب إليها في النص</th></tr>
+<tr><td>1 · الشرطان</td><td>السفر، ووقوع الخصومات والنزاع.</td></tr>
+<tr><td>2 · البطين</td><td>العثور على الكنوز، وما أورده النص عن الأسر والاحتفاظ بالمأسورين.</td></tr>
+<tr><td>3 · الثريا</td><td>شؤون البحارة والصيد والكيمياء القديمة.</td></tr>
+<tr><td>4 · الدبران</td><td>تعطيل الأبنية والآبار والينابيع والمناجم، وإثارة الخلاف.</td></tr>
+<tr><td>5 · الهقعة</td><td>الرجوع من السفر، وتعليم الطلاب، وتثبيت المباني، والمودة والعافية بحسب الاعتقاد القديم.</td></tr>
+<tr><td>6 · الهنعة</td><td>الصيد والحصار والانتقام في وصف النص، مع نسبة إفساد المحاصيل وتعطيل عمل الطبيب إليها.</td></tr>
+<tr><td>7 · الذراع</td><td>الكسب والصداقة ومودة المحبين؛ ويذكر النص الذباب وبعض أعمال الكيمياء القديمة.</td></tr>
+<tr><td>8 · النثرة</td><td>المحبة والصداقة والرفقة في السفر، مع أوصاف تتعلق بالأسرى والحبس.</td></tr>
+<tr><td>9 · الطرف</td><td>تعطيل المحاصيل والأسفار وإيقاع الخلاف.</td></tr>
+<tr><td>10 · الجبهة</td><td>تقوية الأبنية والمودة والإحسان والمعونة في مواجهة الخصوم.</td></tr>
+<tr><td>11 · الزبرة</td><td>الأسفار والتجارة والكسب، وفك الأسرى في اعتقاد النص.</td></tr>
+<tr><td>12 · الصرفة</td><td>صلاح الزرع والغرس، مع تحذيرات النص المتعلقة بالبحارة، وأوصاف تخص الخدم والأسرى والرفاق.</td></tr>
+<tr><td>13 · العواء</td><td>الإحسان والكسب والأسفار والحصاد والحرية من الأسر.</td></tr>
+<tr><td>14 · السماك</td><td>المودة بين الأزواج والعافية في الاعتقاد القديم وشؤون البحارة؛ ويذكر النص إعاقة السفر برًا.</td></tr>
+<tr><td>15 · الغفر</td><td>استخراج الكنوز وحفر الآبار، مع أوصاف تتعلق بالطلاق والخلاف وهدم البيوت وتعطيل السفر.</td></tr>
+<tr><td>16 · الزبانا</td><td>تعطيل السفر والزواج والحصاد والتجارة، مع ذكر افتداء الأسرى.</td></tr>
+<tr><td>17 · الإكليل</td><td>تحسين الحظ في اعتقاد النص، ودوام المودة وتقوية الأبنية ومساعدة البحارة.</td></tr>
+<tr><td>18 · القلب</td><td>أوصاف للنزاع والفتنة والتآمر والانتقام، ويذكر النص أيضًا فك الأسر والمساعدة في البناء.</td></tr>
+<tr><td>19 · الشولة</td><td>الحصار والاستيلاء على المدن والإبعاد؛ ويتضمن النص أوصافًا مؤذية للبحارة والأسرى.</td></tr>
+<tr><td>20 · النعائم</td><td>ترويض الوحوش وتقوية السجون، مع أوصاف تتعلق بإفساد أموال الجماعات وإلزام شخص بالحضور.</td></tr>
+<tr><td>21 · البلدة</td><td>الحصاد والكسب والبناء والأسفار، مع ذكر الطلاق.</td></tr>
+<tr><td>22 · سعد الذابح</td><td>الهروب من الأسر والشفاء في الاعتقاد التاريخي.</td></tr>
+<tr><td>23 · سعد بلع</td><td>الطلاق والحرية من الأسر والعافية بحسب النص.</td></tr>
+<tr><td>24 · سعد السعود</td><td>المودة الزوجية ونصرة الجنود، مع وصف تعطيل أعمال الحكم.</td></tr>
+<tr><td>25 · سعد الأخبية</td><td>أوصاف للحصار والانتقام والعداوة والطلاق وتثبيت الأبنية والسجون؛ وتتضمن الرواية قيودًا قسرية، وهي هنا للتوثيق لا للتطبيق.</td></tr>
+<tr><td>26 · الفرغ المقدم</td><td>الاتحاد والمحبة وصحة الأسرى، مع أوصاف لهدم السجون والأبنية.</td></tr>
+<tr><td>27 · الفرغ المؤخر</td><td>الحصاد والإيراد والكسب والعافية في الاعتقاد، مع أوصاف لتعطيل البناء وإطالة الحبس وأذى البحارة.</td></tr>
+<tr><td>28 · الرشاء</td><td>الحصاد والتجارة وأمان المسافرين والمودة الزوجية، مع أوصاف تتعلق بالسجون وضياع الكنوز.</td></tr>
+</table>
+<p class="small muted">ملاحظة مصدرية: أسماء المنازل العربية في الجدول تقابل ترتيب الأسماء العربية الذي يورده المحقق في الهوامش، بينما أوصاف الأعمال أعلاه تلخيص عربي للنص الإنجليزي المنشور. قد تختلف الأسماء والتقسيمات والأوصاف في مصادر أخرى، فلا تُدمج هذه القائمة مع كل التقاليد على أنها قول واحد.</p>
+<p class="small"><a href="https://www.esotericarchives.com/agrippa/agripp2c.htm" target="_blank" rel="noopener">فتح نص أغريبا: الكتاب الثاني، الفصل 33</a></p>
+</div>
+<div class="card">
+<h2>فهرس النجوم الثابتة البارزة</h2>
+<p class="small">أسماء مرجعية للمطالعة والرصد. لم أضع لكل نجم كوكبًا حاكمًا أو درجة فلكية ثابتة؛ لأن هذه النسب تختلف بين المدارس، والإحداثيات الاستوائية/الاستوائية الكسوفية تتغير مع الحقبة والحركة الخاصة. يلزم ربط هذا الفهرس بجدول إحداثيات مؤرخ ومصدر فلكي قبل إظهار درجات أو اقترانات.</p>
+<table><tr><th>النجم</th><th>الاسم الشائع/الكوكبة</th></tr>
+<tr><td>الشعرى اليمانية</td><td>Sirius · الكلب الأكبر</td></tr>
+<tr><td>السماك الرامح</td><td>Arcturus · العواء</td></tr>
+<tr><td>السماك الأعزل</td><td>Spica · العذراء</td></tr>
+<tr><td>قلب الأسد</td><td>Regulus · الأسد</td></tr>
+<tr><td>الدبران</td><td>Aldebaran · الثور</td></tr>
+<tr><td>قلب العقرب</td><td>Antares · العقرب</td></tr>
+<tr><td>فم الحوت</td><td>Fomalhaut · الحوت الجنوبي</td></tr>
+<tr><td>رأس الغول</td><td>Algol · برشاوس</td></tr>
+<tr><td>منكب الجوزاء</td><td>Betelgeuse · الجبار</td></tr>
+<tr><td>رجل الجبار</td><td>Rigel · الجبار</td></tr>
+<tr><td>النسر الواقع</td><td>Vega · القيثارة</td></tr>
+<tr><td>النسر الطائر</td><td>Altair · العقاب</td></tr>
+<tr><td>ذنب الدجاجة</td><td>Deneb · الدجاجة</td></tr>
+<tr><td>رأس التوأم المقدم</td><td>Castor · التوأمان</td></tr>
+<tr><td>رأس التوأم المؤخر</td><td>Pollux · التوأمان</td></tr></table>
+<p class="small muted">هذه قائمة تعريفية وليست جدول مواقع آنية، ولا تُستخرج من الرقم المدخل. إحداثيات النجوم الثابتة المؤرخة ونسبها الكوكبية التقليدية لا تدخل في حساب الطالع أو الشروق والغروب أو الساعة الكوكبية في هذا البرنامج؛ لذلك لا يجوز تفسير هذه القائمة على أنها اقترانات أو مواقع حالية. يمكن إضافتها لاحقًا فقط عند بناء وظيفة مستقلة لحساب اقتران نجم ثابت بكوكب أو بالطالع، مع تحديد الحقبة والنظام الإحداثي ومصدر البيانات.</p>
+</div>
+
+<div class="card">
+<h2>سجل فحص النسخة الحالية</h2>
+<p class="small"><strong>اختبار الطالع:</strong> يحسب البرنامج تقاطع دائرة البروج الاستوائية مع الأفق الشرقي بخوارزمية هندسية محلية. لا يحتوي الملف على Swiss Ephemeris ولا يجلب بيانات آنية؛ لذلك يظل الطالع تقديريًا ويحتاج مقارنة مستقلة قبل الاعتماد الدقيق.</p>
+<p class="small"><strong>اختبار القمر:</strong> أضيف تقريب لطول القمر الكسوفي الجغرافي المركزي بحدود الحدود الرئيسية لمعادلات ميّوس، ويُستخدم لتحديد القطاع المتساوي فقط. لا يساوي هذا رصدًا نجميًا أو حسابًا دقيقًا ببرنامج أفيميرس احترافي.</p>
+<p class="small"><strong>اختبار الشروق والغروب:</strong> يستخدم النموذج ارتفاعًا شمسيًا اصطلاحيًا 90.833°، ويعتمد على تقريب موضع الشمس ومعادلة الزمن. تتأثر المشاهدة الفعلية بالانكسار والضغط والحرارة والارتفاع والتضاريس؛ لذلك تحقق من وقت محلي مستقل عند الحاجة إلى دقة ميدانية.</p>
+<p class="small"><strong>حدود التحقق:</strong> اختبارات المربعات والاسم والحسابات العددية قابلة لإعادة التنفيذ محليًا. محرك Swiss Ephemeris يُحمّل عند الطلب من CDN، وJPL Horizons يُستعلم عنه عبر الإنترنت؛ لا تُستبدل الحسابات الأساسية تلقائيًا قبل نجاح المقارنة. لم تُختبر جميع الأجهزة والمتصفحات والمنطقة الزمنية لكل بلد. حساب الطالع والشروق والغروب نموذج تقريبي، ولا يثبت اختبار داخلي وحده دقة فلكية مطلقة.</p>
+<p class="small">اختبار الرقم 2040: 2040 ÷ 12 = 170 والباقي 0، ويعامل الباقي صفر على أنه 12، فتكون النتيجة الحوت. و2040 ÷ 7 = 291 والباقي 3، فتكون النتيجة المريخ وفق جدول الرقم الخاص بالبرنامج. هذا تصنيف عددي تراثي مستقل عن موضع الكواكب الحقيقي في السماء.</p>
+<p class="small">نطاق المولّد: الرتب الكوكبية من 3×3 إلى 9×9، مع قالب عنصري مستقل لرتبة 4×4 وتحويلات حسابية تجريبية للرتب الأخرى. لا يضمن المحرك إنشاء مربع لكل عدد؛ فإذا لم تنجح الطرق المختبرة يرفض عرض الوفق، ولا يعرض توزيعًا بديلًا على أنه مربع سحري، ولا يبدّل الكوكب أو الرتبة، ولا يدّعي استحالة جميع المربعات. كل مربع يُعرض يمر باختبار مستقل للصفوف والأعمدة والقطرين والخانات الصحيحة الموجبة المختلفة. هذا التحقق يثبت الخصائص الحسابية المحددة فقط، ولا يثبت نسبة تراثية أو فاعلية روحانية.</p>
+</div>
+<div class="card notice">
+<strong>تنبيه أمان أساسي:</strong> هذا برنامج تعليمي تجريبي لحسابات فلكية تراثية، وليس برنامجًا طبيًا أو علميًا لاتخاذ قرارات مصيرية. لا تعتمد على مواعيده وحدها في علاج أو دواء أو زواج أو سفر أو مال أو عمل أو أي قرار قد يسبب ضررًا. لا توجد ضمانة بخلو الحسابات من الخطأ؛ مواضع الكواكب والطالع والشروق والغروب والساعات في هذه النسخة ناتجة عن نماذج فلكية مختصرة/تقريبية وليست Swiss Ephemeris أو JPL Horizons؛ وقد تتأثر بالإحداثيات والمنطقة الزمنية والتوقيت الصيفي وإعدادات الحساب. تحقق من الوقت والتاريخ بمصدر مستقل قبل أي استخدام عملي. الموقع الافتراضي تقريبي لقنا ويمكن تعديله. إذا لم يحدث شروق أو غروب في التاريخ والموقع المختارين فلن يستطيع البرنامج حساب الساعات الكوكبية لذلك اليوم.
+</div>
+<footer>الحسابات تُجرى داخل المتصفح. يمكن استخدام الإحداثيات في مختلف أنحاء العالم حتى 89.8° شمالًا وجنوبًا؛ في المناطق القطبية قد لا يحدث شروق أو غروب اعتيادي. المنطقة الزمنية التلقائية مأخوذة من إعداد الهاتف، ولا يستنتجها GPS وحده. جداول النجوم وطبائع الكواكب مراجع تراثية وليست رصدًا آنيًا. زر GPS يحتاج إذن الموقع وسياقًا آمنًا في Chrome (عادة HTTPS).<p class="small muted">مراجعة تقنية لهذه النسخة: توسيع اتجاهات بناء الأوفاق والمتمم العددي، والتحقق بمجاميع صحيحة BigInt، وإزالة التشكيل من حساب الجُمّل، وتقسيم البحث الزمني إلى دفعات قصيرة لإتاحة تحديث الواجهة. البحث لا يزال يعمل على الخيط الرئيسي وليس Web Worker. أضيف اتصال اختياري بمحرك Swiss Ephemeris وخدمة JPL Horizons للمقارنة عند الطلب؛ لا يزال المحرك المحلي الافتراضي تقريبيًا ما لم تُحمّل المحركات الخارجية وتتحقق نتائجها. DE441 ليس ملفًا محليًا ضمن هذا المشروع؛ لم يتم تضمين kernel DE441 أو اختباره. استخدم المدد القصيرة على الهاتف.</p>
+</footer>
+<section id="printSheet" aria-hidden="true"></section>
+</main>
+<script>
+const signs=["الحمل","الثور","الجوزاء","السرطان","الأسد","العذراء","الميزان","العقرب","القوس","الجدي","الدلو","الحوت"];
+const planets=["الشمس","القمر","المريخ","عطارد","المشتري","الزهرة","زحل"];
+// Historical Hermes seven-aromatics list transmitted by Agrippa, Book I, ch. 44.
+const incense={"الشمس":"المستكة","القمر":"الآس","المريخ":"Lignum aloes (خشب عطري؛ لا نبات الألوة الطبية، والتعيين النباتي الحديث غير محسوم هنا)","عطارد":"القرفة","المشتري":"جوزة الطيب","الزهرة":"الزعفران","زحل":"جذر Pepper-wort (اسم نباتي تاريخي؛ لا يُجزم بتعيينه الحديث)"};
+const metals={"الشمس":"الذهب","القمر":"الفضة","المريخ":"الحديد","عطارد":"الزئبق (سام؛ للمعرفة التاريخية فقط)","المشتري":"القصدير","الزهرة":"النحاس","زحل":"الرصاص (سام؛ للمعرفة التاريخية فقط)"};
+const bodyParts={
+ "الحمل":"الرأس والوجه والعينان والأنف/المنخران والأذنان والفم",
+ "الثور":"العنق والحلق ومؤخرة الرقبة",
+ "الجوزاء":"الكتفان والإبطان والذراعان واليدان والأصابع",
+ "السرطان":"الصدر والثديان والأضلاع والرئتان",
+ "الأسد":"القلب والظهر والجوانب ولوحا الكتف",
+ "العذراء":"البطن والأمعاء",
+ "الميزان":"السرة والخاصرتان وأسفل الظهر/القطنية والأرداف والكليتان",
+ "العقرب":"المنطقة الأربية والأعضاء التناسلية والمستقيم",
+ "القوس":"الوركان والفخذان؛ ويُلحق به الكبد في بعض الجداول",
+ "الجدي":"الركبتان؛ وتضاف العظام والجلد في بعض الجداول",
+ "الدلو":"الساقان وأسفل الساق والسمانتان والكاحلان",
+ "الحوت":"القدمان وأصابع القدمين والأخمص والكعبان"
+};
+const signElements={"الحمل":"النار","الثور":"الأرض","الجوزاء":"الهواء","السرطان":"الماء","الأسد":"النار","العذراء":"الأرض","الميزان":"الهواء","العقرب":"الماء","القوس":"النار","الجدي":"الأرض","الدلو":"الهواء","الحوت":"الماء"};
+const signRulers={"الحمل":"المريخ","الثور":"الزهرة","الجوزاء":"عطارد","السرطان":"القمر","الأسد":"الشمس","العذراء":"عطارد","الميزان":"الزهرة","العقرب":"المريخ","القوس":"المشتري","الجدي":"زحل","الدلو":"زحل","الحوت":"المشتري"};
+const elementalQualities={"النار":{heat:'حار',moisture:'يابس'},"الهواء":{heat:'حار',moisture:'رطب'},"الماء":{heat:'بارد',moisture:'رطب'},"الأرض":{heat:'بارد',moisture:'يابس'}};
+const planetQualities={"زحل":{heat:'بارد',moisture:'يابس'},"المشتري":{heat:'حار',moisture:'رطب'},"المريخ":{heat:'حار',moisture:'يابس'},"الشمس":{heat:'حار',moisture:'يابس'},"القمر":{heat:'بارد',moisture:'رطب'},"الزهرة":{heat:'معتدل',moisture:'رطب'},"عطارد":{heat:'متغير',moisture:'متغير'}};
+function temperamentCompatibility(sign,planet){
+ const element=signElements[sign],eq=elementalQualities[element],pq=planetQualities[planet];
+ if(!eq||!pq||pq.heat==='متغير'||pq.moisture==='متغير')return {label:'غير محسوم مزاجيًا',detail:`طبيعة ${planet} متغيرة في هذا الجدول، فلا نثبت لها كيفية واحدة. يلزم فحص حالتها واتصالاتها قبل وصف الامتزاج.`};
+ const relation=(a,b)=>a===b?'مشتركة':((a==='حار'&&b==='بارد')||(a==='بارد'&&b==='حار')||(a==='رطب'&&b==='يابس')||(a==='يابس'&&b==='رطب'))?'متقابلة':'معتدلة/غير متقابلة';
+ const heat=relation(eq.heat,pq.heat),moisture=relation(eq.moisture,pq.moisture);
+ const shared=[heat,moisture].filter(x=>x==='مشتركة').length;
+ const opposite=[heat,moisture].filter(x=>x==='متقابلة').length;
+ if(shared===2)return {label:'امتزاج قوي: الكيفيتان مشتركتان',detail:`عنصر ${element} (${eq.heat}، ${eq.moisture}) يوافق طبيعة ${planet} في الحرارة/البرودة والرطوبة/اليبوسة معًا.`};
+ if(shared===1){const other=heat==='مشتركة'?moisture:heat;return {label:'امتزاج جزئي: كيفية واحدة مشتركة',detail:`عنصر ${element} يشترك مع طبيعة ${planet} في كيفية واحدة؛ والكيفية الأخرى ${other==='متقابلة'?'متقابلة':'معتدلة أو غير متقابلة'}. هذا توافق جزئي لا كامل.`};}
+ if(opposite===2)return {label:'تعارض كيفي في الكيفيتين',detail:`عنصر ${element} يقابل طبيعة ${planet} في الحرارة/البرودة والرطوبة/اليبوسة بحسب الجدول المستخدم.`};
+ if(opposite===1)return {label:'اختلاف في كيفية واحدة دون اشتراك مباشر',detail:`لا توجد كيفية مشتركة صريحة بين عنصر ${element} وطبيعة ${planet}، وتوجد كيفية واحدة متقابلة؛ أما الأخرى فمعتدلة أو غير متقابلة.`};
+ return {label:'لا يظهر اشتراك مباشر؛ توجد كيفية معتدلة',detail:`لا توجد كيفية مشتركة صريحة بين عنصر ${element} وطبيعة ${planet}، لكن إحدى الكيفيتين معتدلة أو غير متقابلة؛ لذلك لا يصح وصفهما بالتضاد التام.`};
+}
+function renderTemperamentMatch(sign,planet){
+ const m=temperamentCompatibility(sign,planet);
+ if($('temperamentMatch'))$('temperamentMatch').textContent=m.label;
+ if($('temperamentExplanation'))$('temperamentExplanation').textContent=m.detail+' هذه المقارنة مستندة إلى أوصاف الكيفيات التقليدية المنقولة عن بطليموس، وليست قاعدة لتغيير موضع المفتاح أو لإثبات نتيجة عملية.';
+}
+const planetaryNature={
+ "الشمس":"حارة ويابسة إلى حد ما · طابع ناري تقريبي",
+ "القمر":"بارد ورطب في التقسيم التقليدي · طابع مائي تقريبي",
+ "المريخ":"يابس ومحرق/حار · طابع ناري تقريبي",
+ "عطارد":"متغير بين التجفيف والترطيب بحسب الحالة والاتصال · لا عنصر ثابت",
+ "المشتري":"حار ورطب ومعتدل نسبيًا · طابع هوائي تقريبي",
+ "الزهرة":"معتدلة وتميل إلى الترطيب مع دفء معتدل · لا عنصر منفرد",
+ "زحل":"بارد غالبًا ويابس بدرجة أقل · طابع ترابي تقريبي"
+};
+// رتب الأوفاق الكوكبية المعتمدة في هذا البرنامج؛ تُستخدم هذه الخريطة نفسها في الإنشاء والتحقق والعرض.
+// Chaldean sequence used for planetary hours
+const chaldean=["زحل","المشتري","المريخ","الشمس","الزهرة","عطارد","القمر"];
+const weekdayRuler=["الشمس","القمر","المريخ","عطارد","المشتري","الزهرة","زحل"]; // JS Sunday=0
+const $=id=>document.getElementById(id);
+function norm(x){return (x%360+360)%360}
+function rad(d){return d*Math.PI/180}
+function deg(r){return r*180/Math.PI}
+function julianDate(date){return date.getTime()/86400000+2440587.5}
+function sunData(date){
+ const jd=julianDate(date), T=(jd-2451545)/36525;
+ const L0=norm(280.46646+T*(36000.76983+T*0.0003032));
+ const M=norm(357.52911+T*(35999.05029-0.0001537*T));
+ const e=0.016708634-T*(0.000042037+0.0000001267*T);
+ const C=Math.sin(rad(M))*(1.914602-T*(0.004817+0.000014*T))+Math.sin(rad(2*M))*(0.019993-0.000101*T)+Math.sin(rad(3*M))*0.000289;
+ const trueLong=L0+C;
+ const omega=125.04-1934.136*T;
+ const lambda=trueLong-0.00569-0.00478*Math.sin(rad(omega));
+ const eps0=23+(26+((21.448-T*(46.815+T*(0.00059-T*0.001813)))/60))/60;
+ const eps=eps0+0.00256*Math.cos(rad(omega));
+ const y=Math.tan(rad(eps/2))**2;
+ const eq=4*deg(y*Math.sin(2*rad(L0))-2*e*Math.sin(rad(M))+4*e*y*Math.sin(rad(M))*Math.cos(2*rad(L0))-0.5*y*y*Math.sin(4*rad(L0))-1.25*e*e*Math.sin(2*rad(M)));
+ const dec=deg(Math.asin(Math.sin(rad(eps))*Math.sin(rad(lambda))));
+ return {lambda,dec,eq,eps};
+}
+const lunarMansions=[
+ {name:'الشرطان',note:'السفر والخصومات والنزاع.'},
+ {name:'البطين',note:'العثور على الكنوز؛ وذكر النص الأسر والاحتفاظ بالمأسورين.'},
+ {name:'الثريا',note:'شؤون البحارة والصيد والكيمياء القديمة.'},
+ {name:'الدبران',note:'تعطيل الأبنية والآبار والينابيع والمناجم وإثارة الخلاف.'},
+ {name:'الهقعة',note:'الرجوع من السفر وتعليم الطلاب وتثبيت المباني والمودة والعافية بحسب الاعتقاد القديم.'},
+ {name:'الهنعة',note:'الصيد والحصار والانتقام في وصف النص، مع نسبة إفساد المحاصيل وتعطيل عمل الطبيب إليها.'},
+ {name:'الذراع',note:'الكسب والصداقة ومودة المحبين؛ ويذكر النص الذباب وبعض أعمال الكيمياء القديمة.'},
+ {name:'النثرة',note:'المحبة والصداقة والرفقة في السفر، مع أوصاف تتعلق بالأسرى والحبس.'},
+ {name:'الطرف',note:'تعطيل المحاصيل والأسفار وإيقاع الخلاف.'},
+ {name:'الجبهة',note:'تقوية الأبنية والمودة والإحسان والمعونة في مواجهة الخصوم.'},
+ {name:'الزبرة',note:'الأسفار والتجارة والكسب، وفك الأسرى في اعتقاد النص.'},
+ {name:'الصرفة',note:'صلاح الزرع والغرس، مع تحذيرات النص المتعلقة بالبحارة وأوصاف تخص الخدم والأسرى والرفاق.'},
+ {name:'العواء',note:'الإحسان والكسب والأسفار والحصاد والحرية من الأسر.'},
+ {name:'السماك',note:'المودة الزوجية والعافية في الاعتقاد القديم وشؤون البحارة؛ ويذكر النص إعاقة السفر برًا.'},
+ {name:'الغفر',note:'استخراج الكنوز وحفر الآبار، مع أوصاف تتعلق بالطلاق والخلاف وهدم البيوت وتعطيل السفر.'},
+ {name:'الزبانا',note:'تعطيل السفر والزواج والحصاد والتجارة، مع ذكر افتداء الأسرى.'},
+ {name:'الإكليل',note:'تحسين الحظ في اعتقاد النص، ودوام المودة وتقوية الأبنية ومساعدة البحارة.'},
+ {name:'القلب',note:'أوصاف للنزاع والفتنة والتآمر والانتقام، ويذكر النص أيضًا فك الأسر والمساعدة في البناء.'},
+ {name:'الشولة',note:'الحصار والاستيلاء على المدن والإبعاد؛ ويتضمن النص أوصافًا مؤذية للبحارة والأسرى.'},
+ {name:'النعائم',note:'ترويض الوحوش وتقوية السجون، مع أوصاف تتعلق بإفساد أموال الجماعات وإلزام شخص بالحضور.'},
+ {name:'البلدة',note:'الحصاد والكسب والبناء والأسفار، مع ذكر الطلاق.'},
+ {name:'سعد الذابح',note:'الهروب من الأسر والشفاء في الاعتقاد التاريخي.'},
+ {name:'سعد بلع',note:'الطلاق والحرية من الأسر والعافية بحسب النص.'},
+ {name:'سعد السعود',note:'المودة الزوجية ونصرة الجنود، مع وصف تعطيل أعمال الحكم.'},
+ {name:'سعد الأخبية',note:'أوصاف للحصار والانتقام والعداوة والطلاق وتثبيت الأبنية والسجون؛ والقيود القسرية للتوثيق لا للتطبيق.'},
+ {name:'الفرغ المقدم',note:'الاتحاد والمحبة وصحة الأسرى، مع أوصاف لهدم السجون والأبنية.'},
+ {name:'الفرغ المؤخر',note:'الحصاد والإيراد والكسب والعافية في الاعتقاد، مع أوصاف لتعطيل البناء وإطالة الحبس وأذى البحارة.'},
+ {name:'الرشاء',note:'الحصاد والتجارة وأمان المسافرين والمودة الزوجية، مع أوصاف تتعلق بالسجون وضياع الكنوز.'}
+];
+function moonData(date){
+ // Meeus-style truncated geocentric lunar longitude; suitable for an educational mansion estimate, not precision ephemeris.
+ const jd=julianDate(date),T=(jd-2451545)/36525;
+ const Lp=norm(218.3164477+481267.88123421*T-0.0015786*T*T+T*T*T/538841-T*T*T*T/65194000);
+ const D=norm(297.8501921+445267.1114034*T-0.0018819*T*T+T*T*T/545868-T*T*T*T/113065000);
+ const M=norm(357.5291092+35999.0502909*T-0.0001536*T*T+T*T*T/24490000);
+ const Mp=norm(134.9633964+477198.8675055*T+0.0087414*T*T+T*T*T/69699-T*T*T*T/14712000);
+ const F=norm(93.2720950+483202.0175233*T-0.0036539*T*T-T*T*T/3526000+T*T*T*T/863310000);
+ const longitude=norm(Lp
+  +6.289*Math.sin(rad(Mp))+1.274*Math.sin(rad(2*D-Mp))+0.658*Math.sin(rad(2*D))
+  +0.214*Math.sin(rad(2*Mp))-0.186*Math.sin(rad(M))-0.114*Math.sin(rad(2*F))
+  +0.059*Math.sin(rad(2*D-2*Mp))+0.057*Math.sin(rad(2*D-M-Mp))+0.053*Math.sin(rad(2*D+Mp))
+  +0.046*Math.sin(rad(2*D-M))+0.041*Math.sin(rad(M-Mp))-0.035*Math.sin(rad(D))
+  -0.031*Math.sin(rad(M+Mp))-0.015*Math.sin(rad(2*F-2*D))+0.011*Math.sin(rad(2*D-4*Mp)));
+ const sun=sunData(date).lambda,elongation=norm(longitude-sun);
+ const illumination=(1-Math.cos(rad(elongation)))/2;
+ return {longitude,elongation,illumination};
+}
+function angleText(angle){
+ const total=Math.round(angle*3600),d=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;
+ return `${d}° ${String(m).padStart(2,'0')}′ ${String(sec).padStart(2,'0')}″`;
+}
+function moonPhaseName(elongation){
+ // Primary phases are defined by apparent geocentric ecliptic longitude difference: 0/90/180/270 degrees.
+ const e=norm(elongation);
+ if(e<1||e>=359)return 'المحاق (اقتران قريب)';
+ if(Math.abs(e-90)<=1)return 'التربيع الأول (قريب من 90°)';
+ if(Math.abs(e-180)<=1)return 'البدر (قريب من 180°)';
+ if(Math.abs(e-270)<=1)return 'التربيع الأخير (قريب من 270°)';
+ if(e<90)return 'هلال متزايد';
+ if(e<180)return 'أحدب متزايد';
+ if(e<270)return 'أحدب متناقص';
+ return 'هلال متناقص';
+}
+function localDateTimeValue(date){
+ const pad=n=>String(n).padStart(2,'0');
+ return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+function renderMoonMansion(date){
+ if(!$('moonMansionName'))return;
+ const data=moonData(date),sector=360/28,index=Math.min(27,Math.floor(data.longitude/sector));
+ let signIndex=Math.floor(data.longitude/30),within=data.longitude-signIndex*30;
+ let totalMinutes=Math.round(within*60);
+ if(totalMinutes>=1800){signIndex=(signIndex+1)%12;totalMinutes=0;}
+ const d=Math.floor(totalMinutes/60),m=totalMinutes%60;
+ const degreeText=`${d}° ${String(m).padStart(2,'0')}′`;
+ const mansion=lunarMansions[index],start=index*sector,end=(index+1)*sector,inside=data.longitude-start;
+ $('moonSign').textContent=signs[signIndex];
+ $('moonLongitude').textContent=degreeText;
+ $('moonMansionName').textContent=mansion.name;
+ $('moonMansionNumber').textContent=`المنزلة ${index+1} من 28`;
+ $('moonPhase').textContent=moonPhaseName(data.elongation);
+ $('moonIllumination').textContent=`الإضاءة التقريبية: ${Math.round(data.illumination*100)}٪`;
+ $('moonMansionRange').textContent=`قطاع المنزلة الحسابي: ${angleText(start)} إلى ${angleText(end)}؛ موضع القمر داخل القطاع: ${angleText(inside)}. الطول الكسوفي للقمر: ${angleText(data.longitude)}.`;
+ $('moonMansionTradition').textContent=`الخصيصة المنقولة تاريخيًا عن ${mansion.name}: ${mansion.note} (نقل تراثي لا يثبت تأثيرًا عمليًا).`;
+ document.querySelectorAll('#lunarMansionsCard tr[data-mansion-pair]').forEach(row=>{
+  row.classList.remove('current-mansion');
+  const pair=Number(row.dataset.mansionPair);
+  if(pair===index+1||pair+14===index+1)row.classList.add('current-mansion');
+ });
+ const distance=Math.min(inside,sector-inside);
+ $('moonAccuracyNote').textContent=`الحساب تقريبي للطول الكسوفي المركزي الأرضي للقمر. الأطوار الأساسية عند فرق طول 0° و90° و180° و270°؛ التربيع الأول والأخير قرب 50٪ إضاءة. مرجع التعريف: https://aa.usno.navy.mil/faq/moon_phases. القطاع الحالي يبدأ عند ${angleText(start)} وينتهي عند ${angleText(end)}. ${distance<0.5?'تنبيه: القمر قريب من حد فاصل؛ قد يتغير رقم المنزل باختلاف دقة الحساب أو نظام الحدود.':'هذا نظام قسمة متساوية للدائرة إلى 28 قطاعًا يبدأ من 0° الحمل؛ له نظائر تاريخية، لكنه لا يحدد مواقع النجوم نفسها ولا يمثل جميع أنظمة المنازل القمرية.'} لا يثبت الحساب أي تأثير عملي للأعمال المنسوبة تاريخيًا إلى المنزل.`;
+}
+function initializeMoonMansion(){
+ const field=$('moonDateTime');if(!field)return;
+ field.value=localDateTimeValue(new Date());
+ $('moonUpdate').addEventListener('click',()=>{
+  const date=new Date(field.value);
+  if(!field.value||Number.isNaN(date.getTime())){alert('أدخل تاريخًا ووقتًا صحيحين.');return;}
+  renderMoonMansion(date);
+ });
+ $('moonUseNow').addEventListener('click',()=>{field.value=localDateTimeValue(new Date());renderMoonMansion(new Date());});
+ renderMoonMansion(new Date());
+}
+
+function sunriseSunsetUTC(date,lat,lon,isRise){
+ const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),12));
+ const s=sunData(d), zenith=90.833, cosH=(Math.cos(rad(zenith))/(Math.cos(rad(lat))*Math.cos(rad(s.dec))))-Math.tan(rad(lat))*Math.tan(rad(s.dec));
+ if(cosH>1||cosH< -1)return null;
+ const H=deg(Math.acos(cosH));
+ const noon=720-4*lon-s.eq;
+ const mins=noon+(isRise?-4*H:4*H);
+ return new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate())+mins*60000);
+}
+function gmst(date){
+ const jd=julianDate(date),T=(jd-2451545)/36525;
+ return norm(280.46061837+360.98564736629*(jd-2451545)+0.000387933*T*T-T*T*T/38710000);
+}
+function ascendant(date,lat,lon){
+ // Ecliptic/eastern-horizon intersection using apparent sidereal time.
+ // True obliquity and the dominant nutation-in-longitude term are included.
+ const jd=julianDate(date),T=(jd-2451545)/36525;
+ const omega=125.04-1934.136*T;
+ const eps0=23+(26+((21.448-T*(46.815+T*(0.00059-T*0.001813)))/60))/60;
+ const eps=eps0+0.00256*Math.cos(rad(omega));
+ const dPsi=-0.00478*Math.sin(rad(omega));
+ const theta=rad(norm(gmst(date)+lon+dPsi*Math.cos(rad(eps))));
+ const phi=rad(lat), E=rad(eps);
+ const numerator=Math.cos(theta);
+ const denominator=-(Math.sin(E)*Math.tan(phi)+Math.cos(E)*Math.sin(theta));
+ const lam=norm(deg(Math.atan2(numerator,denominator)));
+ // Geometric verification: selected intersection must be on the horizon and rising.
+ const l=rad(lam);
+ const ra=Math.atan2(Math.sin(l)*Math.cos(E),Math.cos(l));
+ const dec=Math.asin(Math.sin(E)*Math.sin(l));
+ let H=theta-ra; while(H>Math.PI)H-=2*Math.PI; while(H< -Math.PI)H+=2*Math.PI;
+ const sinAlt=Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H);
+ if(H>=0 || Math.abs(sinAlt)>1e-7){
+   throw new Error("تعذر التحقق الهندسي من نقطة الأفق الشرقي لهذه اللحظة.");
+ }
+ return lam;
+}
+function selectedTimeZone(mode){
+ if(mode==="custom"){
+  const custom=$("tzCustom").value.trim();
+  if(!custom)throw new Error("أدخل اسم منطقة زمنية IANA أو اختر منطقة أخرى من القائمة.");
+  return custom;
+ }
+ if(mode==="auto")return Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+ return mode;
+}
+function offsetForDate(date,mode){
+ if(mode==="2"||mode==="3")return Number(mode);
+ const zone=selectedTimeZone(mode);
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(date);
+ const v={};for(const p of parts)if(p.type!=="literal")v[p.type]=Number(p.value);
+ const asUtc=Date.UTC(v.year,v.month-1,v.day,v.hour,v.minute,v.second);
+ return Math.round((asUtc-Math.floor(date.getTime()/1000)*1000)/60000)/60;
+}
+function localDateParts(date,mode){
+ if(mode==="2"||mode==="3"){
+  const local=new Date(date.getTime()+Number(mode)*3600000);
+  return new Intl.DateTimeFormat("ar-EG-u-ca-gregory-nu-arab",{timeZone:"UTC",weekday:"long",year:"numeric",month:"long",day:"numeric"}).format(local);
+ }
+ return new Intl.DateTimeFormat("ar-EG-u-ca-gregory-nu-arab",{timeZone:selectedTimeZone(mode),weekday:"long",year:"numeric",month:"long",day:"numeric"}).format(date);
+}
+function selectedZoneLabel(mode){
+ if(mode==="2")return "UTC+02:00 (إزاحة ثابتة)";
+ if(mode==="3")return "UTC+03:00 (إزاحة ثابتة)";
+ return selectedTimeZone(mode);
+}
+function formatDateInSelectedZone(date,mode){
+ if(mode==="2"||mode==="3"){
+  const shifted=new Date(date.getTime()+Number(mode)*3600000);
+  return new Intl.DateTimeFormat("ar-EG-u-ca-gregory-nu-arab",{timeZone:"UTC",dateStyle:"short",timeStyle:"short"}).format(shifted);
+ }
+ return new Intl.DateTimeFormat("ar-EG-u-ca-gregory-nu-arab",{timeZone:selectedTimeZone(mode),dateStyle:"short",timeStyle:"short"}).format(date);
+}
+function fmt(date,mode){
+ let hour24,minute;
+ if(mode==="2"||mode==="3"){
+  const local=new Date(date.getTime()+Number(mode)*3600000);hour24=local.getUTCHours();minute=local.getUTCMinutes();
+ }else{
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:selectedTimeZone(mode),hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+  const v={};for(const p of parts)if(p.type!=="literal")v[p.type]=Number(p.value);hour24=v.hour;minute=v.minute;
+ }
+ const ar=(n,digits=1)=>new Intl.NumberFormat("ar-EG",{useGrouping:false,minimumIntegerDigits:digits}).format(n);
+ const hour12=hour24%12||12;
+ return `${ar(hour12)}:${ar(minute,2)} ${hour24<12?"صباحًا":"مساءً"}`;
+}
+function addMinutes(d,m){return new Date(d.getTime()+m*60000)}
+function planetHourFor(date, sunrise, sunset, nextSunrise, weekday){
+ const isDay=date>=sunrise && date<sunset;
+ const start=isDay?sunrise:sunset, end=isDay?sunset:nextSunrise;
+ const duration=(end-start)/12;
+ let idx=Math.floor((date-start)/duration);
+ idx=Math.max(0,Math.min(11,idx));
+ const first=weekdayRuler[weekday];
+ const firstIndex=chaldean.indexOf(first);
+ const nightOffset=isDay?0:12;
+  return chaldean[(firstIndex+nightOffset+idx)%7];
+}
+
+// Worker حقيقي للحسابات الهندسية المتكررة أثناء مسح الدقائق.
+let astronomyWorker=null, astronomyWorkerSeq=0;
+const astronomyWorkerPending=new Map();
+function getAstronomyWorker(){
+ if(astronomyWorker)return astronomyWorker;
+ if(!('Worker' in window))throw new Error('هذا المتصفح لا يدعم Web Worker؛ لا يمكن اعتماد البحث الخلفي.');
+ astronomyWorker=new Worker('./astronomy-worker.js');
+ astronomyWorker.onmessage=e=>{const m=e.data||{},p=astronomyWorkerPending.get(m.id);if(!p)return;astronomyWorkerPending.delete(m.id);m.error?p.reject(new Error(m.error)):p.resolve(m.results);};
+ astronomyWorker.onerror=e=>{for(const p of astronomyWorkerPending.values())p.reject(new Error(e.message||'تعطل عامل الحساب'));astronomyWorkerPending.clear();};
+ return astronomyWorker;
+}
+function workerHorizonBatch(times,lat,lon,rise,set,nextRise,weekday){
+ const id=++astronomyWorkerSeq,w=getAstronomyWorker();
+ return new Promise((resolve,reject)=>{astronomyWorkerPending.set(id,{resolve,reject});w.postMessage({id,times,lat,lon,rise,set,nextRise,weekday});});
+}
+// مدارات كبلرية منخفضة الدقة للكواكب الخمسة، مع الشمس والقمر المحسوبين أعلاه.
+function orbitalElements(name,d){
+ const E={
+  "عطارد":[48.3313,3.24587e-5,7.0047,5.00e-8,29.1241,1.01444e-5,.387098,.205635,5.59e-10,168.6562,4.0923344368],
+  "الزهرة":[76.6799,2.46590e-5,3.3946,2.75e-8,54.8910,1.38374e-5,.723330,.006773,-1.302e-9,48.0052,1.6021302244],
+  "الأرض":[0,0,0,0,282.9404,4.70935e-5,1,.016709,-1.151e-9,356.0470,.9856002585],
+  "المريخ":[49.5574,2.11081e-5,1.8497,-1.78e-8,286.5016,2.92961e-5,1.523688,.093405,2.516e-9,18.6021,.5240207766],
+  "المشتري":[100.4542,2.76854e-5,1.3030,-1.557e-7,273.8777,1.64505e-5,5.20256,.048498,4.469e-9,19.8950,.0830853001],
+  "زحل":[113.6634,2.38980e-5,2.4886,-1.081e-7,339.3939,2.97661e-5,9.55475,.055546,-9.499e-9,316.9670,.0334442282]
+ }[name];
+ return {N:norm(E[0]+E[1]*d),i:E[2]+E[3]*d,w:norm(E[4]+E[5]*d),a:E[6],e:E[7]+E[8]*d,M:norm(E[9]+E[10]*d)};
+}
+function heliocentricXYZ(name,d){
+ const o=orbitalElements(name,d),M=rad(o.M);let eccentric=M+o.e*Math.sin(M)*(1+o.e*Math.cos(M));
+ for(let k=0;k<6;k++)eccentric-=(eccentric-o.e*Math.sin(eccentric)-M)/(1-o.e*Math.cos(eccentric));
+ const xv=o.a*(Math.cos(eccentric)-o.e),yv=o.a*Math.sqrt(1-o.e*o.e)*Math.sin(eccentric);
+ const v=Math.atan2(yv,xv),r=Math.hypot(xv,yv),N=rad(o.N),i=rad(o.i),vw=v+rad(o.w);
+ const xyz={x:r*(Math.cos(N)*Math.cos(vw)-Math.sin(N)*Math.sin(vw)*Math.cos(i)),y:r*(Math.sin(N)*Math.cos(vw)+Math.cos(N)*Math.sin(vw)*Math.cos(i)),z:r*Math.sin(vw)*Math.sin(i)};
+ // عناصر مدار الأرض هنا ممثلة لمدار الشمس الجغرافي؛ نعكس المتجه للحصول على الأرض الشمسية المركز.
+ return name==='الأرض'?{x:-xyz.x,y:-xyz.y,z:-xyz.z}:xyz;
+}
+function planetaryLongitudes(date){
+ const d=julianDate(date)-2451543.5,earth=heliocentricXYZ('الأرض',d),out={"الشمس":sunData(date).lambda,"القمر":moonData(date).longitude};
+ for(const p of ['عطارد','الزهرة','المريخ','المشتري','زحل']){const h=heliocentricXYZ(p,d);out[p]=norm(deg(Math.atan2(h.y-earth.y,h.x-earth.x)));}
+ return out;
+}
+const aspectDefs=[{name:'اقتران',angle:0,orb:6,symbol:'☌'},{name:'تسديس',angle:60,orb:6,symbol:'⚹'},{name:'تربيع',angle:90,orb:6,symbol:'□'},{name:'تثليث',angle:120,orb:6,symbol:'△'},{name:'مقابلة',angle:180,orb:6,symbol:'☍'}];
+function angularSeparation(a,b){return Math.abs(((b-a+540)%360)-180);}
+function closestAspect(a,b,limit){const sep=angularSeparation(a,b);let best=null;for(const def of aspectDefs){const orb=Math.abs(sep-def.angle);if(orb<=limit&&(!best||orb<best.orb))best={...def,separation:sep,orb};}return best;}
+function aspectState(a,b,def,date){const nowOrb=Math.abs(angularSeparation(a,b)-def.angle),later=planetaryLongitudes(new Date(date.getTime()+6*3600000)),futureOrb=Math.abs(angularSeparation(later[a.name],later[b.name])-def.angle);return futureOrb<nowOrb-.015?'مقبل (الهامش يتناقص)':futureOrb>nowOrb+.015?'مدبر (الهامش يتزايد)':'قريب من الثبات/الدقة';}
+function fmtDeg(v){const total=Math.max(0,Math.round(v*60)),d=Math.floor(total/60),m=total%60;return `${d}° ${String(m).padStart(2,'0')}′`;}
+function aspectMeaning(a){return ({'اقتران':'امتزاج وتركيز؛ لا يُحكم عليه وحده بالنفع أو الضرر.','تسديس':'فرصة تعاون ومساعدة محتملة؛ تحتاج مبادرة منك ولا تعني النجاح التلقائي.','تربيع':'احتكاك أو عائق يستدعي المراجعة والصبر؛ لا يعني الفشل المحتوم.','تثليث':'سهولة وانسياب نسبي؛ انتبه من التراخي أو الثقة الزائدة.','مقابلة':'شدّ بين طرفين أو مصلحتين؛ يلزم تفاوض وتوازن ووضوح.'})[a];}
+function pairTone(p1,p2){const hard=['المريخ','زحل'],soft=['الزهرة','المشتري'];if(hard.includes(p1)||hard.includes(p2))return 'يدخل في الاتصال كوكب تقليدي شديد/صارم (المريخ أو زحل)، فتُقرأ الدلالة بحذر أكبر.';if(soft.includes(p1)&&soft.includes(p2))return 'الكوكبان من الكواكب التي عُدّت سعيدة تقليديًا (الزهرة والمشتري)، وهذا يلطّف القراءة الرمزية ولا يضمن نتيجة.';if(soft.includes(p1)||soft.includes(p2))return 'يوجد كوكب يُعد سعيدًا تقليديًا، لكن الحكم يتوقف أيضًا على الكوكب الآخر وموضعهما.';return 'الدلالة مختلطة أو متغيرة؛ لا يكفي اسم الزاوية وحده للحكم.';}
+function practicalAdvice(aspect,p1,p2,task){
+ const hard=['المريخ','زحل'].some(x=>x===p1||x===p2),soft=['الزهرة','المشتري'].some(x=>x===p1||x===p2);
+ let act,avoid,verdict;
+ if(aspect==='تثليث'){verdict='افعل — خطوة عملية مدروسة';act='افعل خطوة عملية منظّمة: قدّم الطلب أو رتّب المقابلة أو ابدأ تجربة صغيرة، مع مراجعة التفاصيل.';avoid='تجنّب التسرع والاعتماد على سهولة الأمور دون تحقق.';}
+ else if(aspect==='تسديس'){verdict='افعل — بادر واستثمر الفرصة';act='افعل المبادرة الأولى: أرسل رسالة أو اطلب مقابلة أو افتح باب التفاوض، ثم تابع بنفسك.';avoid='لا تنتظر أن تأتي الفرصة وحدها، ولا تعتبر الاتصال ضمانًا.';}
+ else if(aspect==='تربيع'){verdict='لا تفعل الآن — أجّل الالتزام النهائي';act='الأفضل الآن التحضير والمراجعة وإزالة العائق؛ إن لم يكن الأمر عاجلًا فأجّل الالتزام النهائي حتى تتضح النقاط.';avoid='تجنّب الجدال والتوقيع المتعجل والدفع قبل فحص الشروط.';}
+ else if(aspect==='مقابلة'){verdict='لا تحسم الآن — تفاوض ووازن الطرفين';act='افعل التشاور والتفاوض واطلب توضيح الطرف الآخر؛ قارن المصالح قبل القرار.';avoid='لا تفرض رأيًا واحدًا ولا تحسم خلافًا دون مستندات واتفاق واضح.';}
+ else {if(soft&&!hard){verdict='افعل بحذر — راجع امتزاج الدلالتين';act='يمكنك فتح الموضوع أو التواصل، لكن افحص التفاصيل لأن الاقتران يخلط دلالتي الكوكبين.';avoid='لا تعتبر الاقتران نافعًا تلقائيًا ولا تتجاوز شروط الاتفاق.';}else if(hard){verdict='لا تتعجل — ابدأ بالمراجعة فقط';act='اجعلها خطوة حذرة ومحدودة: راجع، وثّق، وحدد المسؤوليات قبل أي التزام.';avoid='تجنّب المجازفة أو المواجهة أو الالتزام غير القابل للتراجع.';}else{verdict='قرار مشروط — اجمع المعلومات أولًا';act='تعامل معها كإشارة مختلطة: اجمع المعلومات ثم اتخذ القرار على أساس الواقع.';avoid='لا تستنتج نفعًا أو ضررًا من الاقتران وحده.';}}
+ if(task==='contract'||task==='money'){verdict='لا توقّع ولا تدفع اعتمادًا على الخريطة وحدها';act+=' وبالنسبة للعقد أو المال: لا توقّع ولا تدفع قبل قراءة الشروط والتحقق المستقل.';}
+ if(task==='job'){act+=' في طلب العمل: راجع السيرة والبيانات، ثم أرسل الطلب أو تابع مع جهة العمل.';}
+ if(task==='start'){act+=' في بدء المشروع: ابدأ بنموذج صغير قابل للتراجع بدل التزام كبير.';}
+ return {verdict,act,avoid,tone:pairTone(p1,p2)};
+}
+function drawSkyChart(longitudes,asc,desc,orb){
+ const canvas=$('skyCanvas'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,cx=W/2,cy=H/2;ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#0b1422';ctx.fillRect(0,0,W,H);
+ const R=260;ctx.strokeStyle='#66809b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.stroke();
+ const signNames=['الحمل','الثور','الجوزاء','السرطان','الأسد','العذراء','الميزان','العقرب','القوس','الجدي','الدلو','الحوت'];
+ for(let i=0;i<12;i++){const a=rad(i*30-90),b=rad((i+1)*30-90);ctx.strokeStyle='#344c65';ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));ctx.stroke();const m=rad(i*30+15-90);ctx.fillStyle='#f4d58d';ctx.font='17px Tahoma';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(signNames[i],cx+220*Math.cos(m),cy+220*Math.sin(m));}
+ ctx.strokeStyle='#9bb2c8';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,170,0,Math.PI*2);ctx.stroke();
+ const names=['الشمس','القمر','عطارد','الزهرة','المريخ','المشتري','زحل'];const coords={};
+ names.forEach((n,i)=>{const ang=rad(longitudes[n]-90),r=178+(i%2)*22,x=cx+r*Math.cos(ang),y=cy+r*Math.sin(ang);coords[n]={x,y};});
+ // رسم الاتصالات الرئيسية بين الكواكب داخل الهامش الافتراضي، بخطوط خافتة.
+ const cols={'اقتران':'#f4d58d','تسديس':'#83c5be','تربيع':'#ff9b85','تثليث':'#8bd3a8','مقابلة':'#d7a4ff'};
+ for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){const asp=closestAspect(longitudes[names[i]],longitudes[names[j]],orb);if(!asp||!(asp.name==='تثليث'||asp.name==='تسديس'))continue;ctx.strokeStyle=cols[asp.name];ctx.globalAlpha=.38;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(coords[names[i]].x,coords[names[i]].y);ctx.lineTo(coords[names[j]].x,coords[names[j]].y);ctx.stroke();ctx.globalAlpha=1;}
+ // الطالع والنازل (الغارب): النازل مقابل الطالع تمامًا على دائرة البروج.
+ if(Number.isFinite(asc)){
+  const a=rad(asc-90);ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 16px Tahoma';ctx.fillText('الطالع',cx+145*Math.cos(a),cy+145*Math.sin(a));
+ }
+ if(Number.isFinite(desc)){
+  const d=rad(desc-90);ctx.save();ctx.setLineDash([8,6]);ctx.strokeStyle='#f4d58d';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(d),cy+R*Math.sin(d));ctx.stroke();ctx.restore();ctx.fillStyle='#f4d58d';ctx.font='bold 16px Tahoma';ctx.fillText('النازل',cx+145*Math.cos(d),cy+145*Math.sin(d));
+ }
+ names.forEach(n=>{const {x,y}=coords[n];ctx.fillStyle='#f3f6fb';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 15px Tahoma';ctx.fillText(n,x,y-13);});
+ ctx.fillStyle='#b7c5d7';ctx.font='13px Tahoma';ctx.fillText('دائرة البروج الاستوائية · الشمال/الطالع ليس اتجاه الرؤية الفوتوغرافية',cx,cy+290);
+}
+const domicile={"الشمس":["الأسد"],"القمر":["السرطان"],"عطارد":["الجوزاء","العذراء"],"الزهرة":["الثور","الميزان"],"المريخ":["الحمل","العقرب"],"المشتري":["القوس","الحوت"],"زحل":["الجدي","الدلو"]};
+const exaltation={"الشمس":"الحمل","القمر":"الثور","عطارد":"العذراء","الزهرة":"الحوت","المريخ":"الجدي","المشتري":"السرطان","زحل":"الميزان"};
+function zodiacPosition(longitude){const ix=Math.floor(norm(longitude)/30),within=norm(longitude)%30;return {sign:signs[ix],degree:fmtDeg(within)};}
+function dignityText(planet,longitude){const sign=zodiacPosition(longitude).sign;const homes=domicile[planet]||[];const oppositeHomes=signs.filter(s=>homes.some(h=>signs[(signs.indexOf(h)+6)%12]===s));const exalt=exaltation[planet];const fall=signs[(signs.indexOf(exalt)+6)%12];if(homes.includes(sign)&&exalt===sign)return 'في بيته وموضع شرفه وفق الجدول التقليدي';if(homes.includes(sign))return 'في بيته (حاكم البرج)';if(exalt===sign)return 'في موضع شرفه';if(oppositeHomes.includes(sign))return 'في وباله/مقابل بيته';if(fall===sign)return 'في هبوطه';return 'لا يقع في بيت أو شرف أو وبال أو هبوط بحسب هذا الجدول المختصر';}
+function aspectClass(name,p1,p2){const hard=['المريخ','زحل'].some(x=>x===p1||x===p2),soft=['الزهرة','المشتري'].some(x=>x===p1||x===p2);if(name==='تثليث'||name==='تسديس')return hard?'مساعد هندسيًا لكن مختلط الدلالة بسبب طبيعة أحد الكوكبين':'ملائم هندسيًا في الوصف التقليدي';if(name==='تربيع'||name==='مقابلة')return soft?'متوتر هندسيًا وقد تلطفه دلالة كوكب سعيد':'متوتر في الوصف التقليدي';return 'مختلط؛ يتوقف على طبيعة الكوكبين وحالتهما';}
+function estimateAspectExactTime(a,b,def,date){const base= Math.abs(angularSeparation(planetaryLongitudes(date)[a],planetaryLongitudes(date)[b])-def.angle);let best={t:date.getTime(),orb:base};for(let h=1;h<=24*14;h++){const t=date.getTime()+h*3600000,L=planetaryLongitudes(new Date(t)),o=Math.abs(angularSeparation(L[a],L[b])-def.angle);if(o<best.orb)best={t,orb:o};}if(best.t===date.getTime()||best.orb>base-.03)return 'لم يُقدّر وقت دقة قادم خلال 14 يومًا في هذا النموذج.';const lo=Math.max(date.getTime(),best.t-3600000),hi=best.t+3600000;for(let t=lo;t<=hi;t+=5*60000){const L=planetaryLongitudes(new Date(t)),o=Math.abs(angularSeparation(L[a],L[b])-def.angle);if(o<best.orb)best={t,orb:o};}return `أقرب دقة مستقبلية تقديرية: ${new Date(best.t).toLocaleString('ar-EG')} (انحراف متبقٍ نحو ${fmtDeg(best.orb)}؛ توقيت تقريبي).`;}
+function aspectTimingAdvice(name,state){if(state==='مقبل'){if(name==='تسديس'||name==='تثليث')return 'التوقيت: الاتصال مقبل نحو الدقة؛ جهّز الخطوة وابدأ بما يمكن مراجعته، ولا تتعجل التزامًا كبيرًا.';if(name==='تربيع'||name==='مقابلة')return 'التوقيت: التوتر يتجه إلى الازدياد؛ عالج نقاط الخلاف قبل الحسم.';return 'التوقيت: الاقتران يقترب؛ تتجمع دلالتا الكوكبين، فانتظر وضوح الصورة قبل التزام لا رجعة فيه.';}if(state==='مدبر'){if(name==='تسديس'||name==='تثليث')return 'التوقيت: الاتصال مدبر وقد تجاوز أقرب نقطة؛ تابع ما بدأته ولا تؤجل المتابعة، لكن لا تفترض أن الفرصة ستزداد.';if(name==='تربيع'||name==='مقابلة')return 'التوقيت: الاتصال مدبر والهامش يتسع؛ قد يكون الضغط في انحسار، فحلّ ما بقي من آثاره بهدوء.';return 'التوقيت: الاقتران مدبر؛ راقب نتائج ما بدأ بالفعل ولا تبنِ قرارًا جديدًا على مجرد مروره.';}return 'التوقيت: الاتصال قريب من الدقة أو ثابت نسبيًا؛ راجع الظروف المباشرة قبل الاختيار.';}
+const orbDescriptions={
+ 1:'ضيق جدًا: لا يُقبل الاتصال إلا إذا كان قريبًا للغاية من الزاوية الدقيقة؛ ينتج اتصالات أقل.',
+ 2:'ضيق: فحص متشدد، ويقبل الاتصالات القريبة من الدقة فقط.',
+ 3:'ضيق إلى متوسط: يسمح بانحراف محدود عن الزاوية الدقيقة.',
+ 4:'متوسط محدود: يسمح بانحراف صغير إضافي.',
+ 5:'متوسط: يسمح بانحراف أكبر قليلًا من 4 درجات.',
+ 6:'متوسط واسع: يقبل الاتصال إذا لم يتجاوز انحرافه عن الزاوية الدقيقة 6 درجات. هذا هو الاختيار الافتراضي.',
+ 7:'واسع: قد يُدخل اتصالات أبعد من الخيارات السابقة.',
+ 8:'واسع: يزيد عدد الاتصالات التي تدخل في الفحص.',
+ 9:'واسع جدًا: يحتاج إلى حذر عند تفسير النتائج.',
+ 10:'واسع جدًا: قد يقبل اتصالات بعيدة نسبيًا عن الزاوية الدقيقة.',
+ 11:'موسّع جدًا: مناسب للتجربة والمقارنة وليس للفحص المتشدد.',
+ 12:'موسّع جدًا: أوسع نطاق في هذه القائمة، ويزيد احتمال إدخال اتصالات بعيدة.'
+};
+function updateOrbHelp(){const el=$('aspectOrb'),help=$('orbHelp');if(!el||!help)return;const v=Number(el.value);help.textContent=`${v} درجة: ${orbDescriptions[v]||'اختر هامشًا من 1 إلى 12 درجة.'} الهامش هو مقدار الانحراف المسموح عن الزاوية الدقيقة، وليس رقمًا يُستخرج من الاسم.`;}
+$('aspectOrb')?.addEventListener('change',updateOrbHelp);
+$('aspectOrb')?.addEventListener('change',()=>{
+ latestAppointmentAcceptance=null;latestAppointmentCount=0;updateCombinedCompatibility();
+ $('appointment').hidden=true;$('status').textContent='تم تغيير هامش الزاوية. أعد البحث عن المواعيد لتحديث النتائج بهذا الهامش؛ أُبطل حكم الموعد السابق حتى لا يبقى معروضًا على أنه صالح.';
+ $('dates').replaceChildren();if($('rejectedLog'))$('rejectedLog').textContent='سيُعاد إنشاء سجل الرفض بعد البحث بالهامش الجديد.';
+ if(!$('skyCard').hidden&&$('skyDateTime').value)renderSkyAnalysis(new Date($('skyDateTime').value));
+});
+updateOrbHelp();
+
+function renderSkyAnalysis(date){
+ const n=Number($('number').value),lat=Number($('lat').value),lon=Number($('lon').value),orb=Number($('aspectOrb').value),task=$('workType').value;
+ if(!Number.isSafeInteger(n)||n<=0||!Number.isFinite(orb)||orb<1||orb>12)return;
+ const tzMode=$('tzMode')?.value||'auto';
+ const si=(n%12)||12,pi=(n%7)||7,sign=signs[si-1],focus=planets[pi-1],ruler=signRulers[sign],longitudes=planetaryLongitudes(date),zone=selectedZoneLabel(tzMode);
+ let asc=null;try{if(Number.isFinite(lat)&&Math.abs(lat)<=89.8&&Number.isFinite(lon)&&Math.abs(lon)<=180)asc=ascendant(date,lat,lon);}catch(e){}
+ const desc=asc===null?null:norm(asc+180);
+ const planetQualities={
+  'الشمس':'حارة يابسة تقليديًا؛ ترمز إلى الظهور والسلطة والحيوية.',
+  'القمر':'بارد رطب تقليديًا؛ يرمز إلى التغير والعادات والتنقل.',
+  'عطارد':'مختلط ومتقلب؛ يرمز إلى الكتابة والحساب والتجارة والتعلم.',
+  'الزهرة':'من الكواكب السعدية تقليديًا؛ ترمز إلى المودة والصلح والجمال.',
+  'المريخ':'حار يابس؛ يرمز إلى الحسم والمنافسة والاندفاع.',
+  'المشتري':'من الكواكب السعدية تقليديًا؛ يرمز إلى التوسع والعدل والعلم.',
+  'زحل':'بارد يابس؛ يرمز إلى البطء والحدود والمسؤولية.'
+ };
+ const sixHoursLater=planetaryLongitudes(new Date(date.getTime()+6*3600000));
+ const positionText=Object.keys(longitudes).map(p=>{
+  const z=zodiacPosition(longitudes[p]);
+  const house=asc===null?'البيت غير محسوب':`البيت ${((signs.indexOf(z.sign)-Math.floor(norm(asc)/30)+12)%12)+1} بالبيوت الكاملة`;
+  const delta=((sixHoursLater[p]-longitudes[p]+540)%360)-180;
+  const motion=Math.abs(delta)<0.002?'قريب من الثبات':delta<0?'راجع ظاهريًا':'مباشر ظاهريًا';
+  return `${p}: ${z.sign} ${z.degree}؛ ${house}؛ ${motion}؛ ${dignityText(p,longitudes[p])}؛ ${planetQualities[p]}`;
+ }).join('\n');
+ const ascText=asc===null?'الطالع المحلي: غير محسوب؛ يلزم GPS أو إحداثيات صحيحة':`الطالع المحلي: ${zodiacPosition(asc).sign} ${zodiacPosition(asc).degree}`;
+ const descText=desc===null?'النازل (الغارب): غير محسوب':`النازل (الغارب): ${zodiacPosition(desc).sign} ${zodiacPosition(desc).degree}؛ مقابل الطالع بـ180°`;
+ $('skyMeta').textContent=`الوقت: ${formatDateInSelectedZone(date,tzMode)} (${zone}) · الرقم ${n} ← ${sign} (${signElements[sign]}) · كوكب الرقم: ${focus} · حاكم ${sign}: ${ruler} · ${ascText} · ${descText} · هامش القبول: ${orb}°.\nمواضع الأجرام: ${positionText}`;
+ drawSkyChart(longitudes,asc,desc,orb);
+ const pairs=[];const all=Object.keys(longitudes);
+ for(const anchor of [...new Set([focus,ruler])])for(const other of all){
+  if(other===anchor)continue;
+  if(pairs.some(x=>x.a===anchor&&x.b===other||x.a===other&&x.b===anchor))continue;
+  const def=closestAspect(longitudes[anchor],longitudes[other],orb);
+  if(def){
+   const later=planetaryLongitudes(new Date(date.getTime()+6*3600000));
+   const futureOrb=Math.abs(angularSeparation(later[anchor],later[other])-def.angle);
+   const state=futureOrb<def.orb-.015?'مقبل':futureOrb>def.orb+.015?'مدبر':'قريب من الدقة/الثبات';
+   pairs.push({a:anchor,b:other,def,state});
+  }
+ }
+ const positive=pairs.filter(x=>x.def.name==='تثليث'||x.def.name==='تسديس').sort((x,y)=>x.def.orb-y.def.orb);
+ const difficult=pairs.filter(x=>x.def.name==='تربيع'||x.def.name==='مقابلة').sort((x,y)=>x.def.orb-y.def.orb);
+ const neutral=pairs.filter(x=>x.def.name==='اقتران');
+ const host=$('aspectResults');host.replaceChildren();
+ const heading=document.createElement('p');heading.className='small ok';heading.textContent=`الاتصالات الإيجابية فقط (التثليث والتسديس): ${positive.length}`;host.append(heading);
+ if(!positive.length){const p=document.createElement('p');p.className='small muted';p.textContent='لا يوجد اتصال إيجابي رئيسي بين كوكب الرقم أو حاكم البرج وبقية الكواكب داخل الهامش المختار؛ لذلك لا يعتمد هذا الوقت موعدًا مقبولًا للكتابة وفق معيار الاتصالات الإيجابية.';host.append(p);}
+ for(const item of positive){
+  const box=document.createElement('div');box.className='aspect-row';
+  const title=document.createElement('strong');title.textContent=`${item.a} ${item.def.symbol} ${item.b} — ${item.def.name} ${item.def.angle}°`;
+  const detail=document.createElement('p');detail.className='small';
+  const pa=zodiacPosition(longitudes[item.a]),pb=zodiacPosition(longitudes[item.b]);
+  detail.textContent=`الفصل الزاوي: ${fmtDeg(item.def.separation)}؛ الانحراف: ${fmtDeg(item.def.orb)}؛ الحالة: ${item.state}. ${item.a}: ${pa.sign} ${pa.degree}، ${dignityText(item.a,longitudes[item.a])}. ${item.b}: ${pb.sign} ${pb.degree}، ${dignityText(item.b,longitudes[item.b])}.`;
+  const meaning=document.createElement('p');meaning.textContent=aspectMeaning(item.def.name)+' '+pairTone(item.a,item.b);
+  box.append(title,detail,meaning);host.append(box);
+ }
+ const warning=document.createElement('div');warning.className='decision';
+ if(difficult.length||neutral.length){
+  warning.textContent='تنبيه توقيت: رُصدت اتصالات صعبة أو مختلطة، ولا تُعرض ضمن قائمة الإيجابيات: '+[
+   ...difficult.map(x=>`${x.a} ${x.def.name} ${x.b} (Orb ${fmtDeg(x.def.orb)}، ${x.state})`),
+   ...neutral.map(x=>`${x.a} اقتران ${x.b} (دلالته مختلطة)`)
+  ].join('؛ ')+'. وفق معيار البرنامج لا يُعتمد هذا الوقت للكتابة؛ ابحث عن فترة أخرى.';
+ }else warning.textContent='لم تُرصد تربيعات أو مقابلات أو اقترانات ضمن الهامش المحدد؛ لكن غياب الاتصال الصعب وحده لا يكفي لقبول الموعد.';
+ host.append(warning);
+ const best=positive[0];
+ let summary;
+ if(difficult.length)summary=`مرفوض وفق معيار الاتصالات المختار: توجد اتصالات صعبة ضمن الهامش (${difficult.map(x=>x.def.name+' بين '+x.a+' و'+x.b).join('، ')}). لا تعتمد هذا الموعد للكتابة. هذا حكم رمزي فلكي وليس إثباتًا علميًا لنجاح العمل أو فشله.`;
+ else if(!best)summary='غير معتمد: لم يظهر اتصال إيجابي (تثليث أو تسديس) بين كوكب الرقم أو حاكم البرج وبقية الكواكب. لا يوصي البرنامج بالكتابة في هذا الوقت وفق المعيار المختار.';
+ else summary=`اتصال إيجابي مرصود: ${best.def.name} بين ${best.a} و${best.b}، بانحراف ${fmtDeg(best.def.orb)}، وهو ${best.state}. الوقت مرشح للفحص فقط، وليس شهادة توافق كاملة؛ يجب أيضًا نجاح الطالع والساعة والوفق والمفتاح وسائر الشروط.`;
+
+ $('decisionVerdict').textContent=difficult.length||!best?'لا تكتب في هذا الموعد وفق معيار البرنامج':'مرشح إيجابي — بانتظار بقية الاختبارات';
+ $('decisionText').textContent=summary;
+}
+function initializeSkyPanel(){const field=$('skyDateTime');if(!field)return;field.value=localDateTimeValue(new Date());$('openSky').addEventListener('click',()=>{const n=Number($('number').value);if(!Number.isSafeInteger(n)||n<=0){alert('اكتب رقمًا أو احسب الاسم أولًا.');return;}field.value=localDateTimeValue(new Date());$('skyCard').hidden=false;renderSkyAnalysis(new Date(field.value));$('skyCard').scrollIntoView({behavior:'smooth',block:'start'});});$('skyNow').addEventListener('click',()=>{field.value=localDateTimeValue(new Date());renderSkyAnalysis(new Date());});$('skyUpdate').addEventListener('click',()=>{const d=new Date(field.value);if(!field.value||Number.isNaN(d.getTime())){alert('أدخل تاريخًا ووقتًا صحيحين.');return;}renderSkyAnalysis(d);});}
+
+const planetaryWafqRanks={"زحل":3,"المشتري":4,"المريخ":5,"الشمس":6,"الزهرة":7,"عطارد":8,"القمر":9};
+function oddNormalMagicSquare(n,direction=1){
+ // السيامية في اتجاهين؛ لا يُعتمد أي ناتج قبل فحص الصفوف والأعمدة والقطرين.
+ const a=Array.from({length:n},()=>Array(n).fill(0));let r=0,c=Math.floor(n/2);
+ for(let v=1;v<=n*n;v++){a[r][c]=v;const nr=(r-1+n)%n,nc=(c+direction+n)%n;if(a[nr][nc]!==0)r=(r+1)%n;else{r=nr;c=nc;}}
+ return a;
+}
+function luxMagicSquare(n){
+ // Conway LUX: رتبة مفردة زوجية n=4m+2؛ تُملأ كتل 2×2 وفق مربع سيامي أصغر.
+ if(n<6||n%4!==2)throw new Error('طريقة LUX مخصصة للرتب 4m+2 بدءًا من 6×6.');
+ const half=n/2,m=(n-2)/4,labels=Array.from({length:half},(_,r)=>Array.from({length:half},()=>r<=m?'L':r===m+1?'U':'X'));
+ // تبديل حرف U الأوسط مع حرف L الذي فوقه مباشرة.
+ [labels[m][m],labels[m+1][m]]=[labels[m+1][m],labels[m][m]];
+ const order=oddNormalMagicSquare(half),out=Array.from({length:n},()=>Array(n).fill(0));
+ for(let br=0;br<half;br++)for(let bc=0;bc<half;bc++){
+  const k=order[br][bc],a=4*k-3,b=4*k-2,c=4*k-1,d=4*k;
+  const block=labels[br][bc]==='L'?[[d,a],[b,c]]:labels[br][bc]==='U'?[[a,d],[b,c]]:[[a,d],[c,b]];
+  for(let rr=0;rr<2;rr++)for(let cc=0;cc<2;cc++)out[2*br+rr][2*bc+cc]=block[rr][cc];
+ }
+ return out;
+}
+function normalMagicSquare(n,oddDirection=1){
+ if(n%2===1)return oddNormalMagicSquare(n,oddDirection);
+ if(n%4===0){
+  const a=Array.from({length:n},(_,r)=>Array.from({length:n},(_,c)=>r*n+c+1));
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(r%4===c%4||(r%4+c%4)===3)a[r][c]=n*n+1-a[r][c];
+  return a;
+ }
+ // طريقة المربعات المفردة الزوجية (Strachey) لرتبة 6×6.
+ const m=n/2,k=(n-2)/4,A=oddNormalMagicSquare(m,oddDirection),a=Array.from({length:n},()=>Array(n).fill(0));
+ for(let r=0;r<m;r++)for(let c=0;c<m;c++){a[r][c]=A[r][c];a[r][c+m]=A[r][c]+2*m*m;a[r+m][c]=A[r][c]+3*m*m;a[r+m][c+m]=A[r][c]+m*m;}
+ for(let r=0;r<m;r++){
+  for(let c=0;c<k;c++)[a[r][c],a[r+m][c]]=[a[r+m][c],a[r][c]];
+  for(let c=n-k+1;c<n;c++)[a[r][c],a[r+m][c]]=[a[r+m][c],a[r][c]];
+ }
+ [a[k][0],a[k+m][0]]=[a[k+m][0],a[k][0]];
+ [a[k][k],a[k+m][k]]=[a[k+m][k],a[k][k]];
+ return a;
+}
+const elemental4x4Templates={
+ "النار":[[8,11,14,1],[13,2,7,12],[3,16,9,6],[10,5,4,15]],
+ "الأرض":[[15,4,5,10],[6,9,16,3],[12,7,2,13],[1,14,11,8]],
+ "الهواء":[[1,14,11,8],[12,7,2,13],[6,9,16,3],[15,4,5,10]],
+ "الماء":[[10,5,4,15],[3,16,9,6],[13,2,7,12],[8,11,14,1]]
+};
+const elemental4x4RemainderMasks={
+ "النار":{
+  1:[[0,0,1,0],[1,0,0,0],[0,1,0,0],[0,0,0,1]],
+  2:[[0,1,1,0],[1,0,0,1],[0,1,1,0],[1,0,0,1]],
+  3:[[1,1,1,0],[1,0,1,1],[0,1,1,1],[1,1,0,1]]},
+ "الأرض":{
+  1:[[1,0,0,0],[0,0,1,0],[0,0,0,1],[0,1,0,0]],
+  2:[[1,0,0,1],[0,1,1,0],[1,0,0,1],[0,1,1,0]],
+  3:[[1,0,1,1],[1,1,1,0],[1,1,0,1],[0,1,1,1]]},
+ "الهواء":{
+  1:[[0,1,0,0],[0,0,0,1],[0,0,1,0],[1,0,0,0]],
+  2:[[0,1,1,0],[1,0,0,1],[0,1,1,0],[1,0,0,1]],
+  3:[[0,1,1,1],[1,1,0,1],[1,1,1,0],[1,0,1,1]]},
+ "الماء":{
+  1:[[0,0,0,1],[0,1,0,0],[1,0,0,0],[0,0,1,0]],
+  2:[[1,0,0,1],[0,1,1,0],[1,0,0,1],[0,1,1,0]],
+  3:[[1,1,0,1],[0,1,1,1],[1,0,1,1],[1,1,1,0]]}
+};
+function makeElemental4x4MagicSquare(target,element){
+ const base=elemental4x4Templates[element];
+ if(!base)throw new Error('لم يُحدد عنصر صالح لقالب الوفق 4×4.');
+ const baseConstant=34;
+ if(target<baseConstant)throw new Error(`أقل ثابت لقالب 4×4 هو ${baseConstant}.`);
+ const q=Math.floor((target-baseConstant)/4),remainder=(target-baseConstant)%4;
+ const mask=remainder?elemental4x4RemainderMasks[element][remainder]:Array.from({length:4},()=>[0,0,0,0]);
+ const square=base.map((row,r)=>row.map((v,c)=>v+q+mask[r][c]));
+ const check=validateGeneratedSquare(square,target);
+ if(!check.valid)throw new Error('فشل تحقق القالب العنصري: '+check.reasons.join(' '));
+ return {square,order:4,baseConstant,scale:1,offset:q,remainder,element,elementKey:square[0][0],elementKeyPosition:{r:1,c:1},elementalTemplate:true};
+}
+
+const correctionPermutationCache={};
+function dihedralMagicVariants(square){
+ const n=square.length,variants=[],seen=new Set();
+ const rotate=a=>a[0].map((_,c)=>a.map(row=>row[c]).reverse());
+ const reflect=a=>a.map(row=>row.slice().reverse());
+ let a=square.map(row=>row.slice());
+ for(let k=0;k<4;k++){
+  for(const candidate of [a,reflect(a)]){
+   const key=candidate.flat().join(',');
+   if(!seen.has(key)){seen.add(key);variants.push(candidate.map(row=>row.slice()));}
+  }
+  a=rotate(a);
+ }
+ return variants;
+}
+function balancedCorrectionPermutations(n,limit=1800){
+ if(correctionPermutationCache[n])return correctionPermutationCache[n];
+ const out=[],seen=new Set();
+ // نحدد موضع التصحيح الوحيد على القطرين؛ وفي الرتب الفردية يمكن أن يكون المركز مشتركًا.
+ const choices=[];
+ for(let mr=0;mr<n;mr++)for(let ar=0;ar<n;ar++){
+  if(mr===ar && mr!==n-1-mr)continue;
+  const fixed=new Array(n).fill(-1),used=new Set();
+  const mc=mr,ac=n-1-ar;
+  if(mr===ar){
+   if(mc!==ac)continue;
+   fixed[mr]=mc;used.add(mc);
+  }else{
+   if(mc===ac)continue;
+   fixed[mr]=mc;fixed[ar]=ac;used.add(mc);used.add(ac);
+  }
+  const fill=r=>{
+   if(out.length>=limit)return;
+   if(r===n){
+    const key=fixed.join(',');
+    if(!seen.has(key)){seen.add(key);out.push(fixed.slice());}
+    return;
+   }
+   if(fixed[r]!==-1){fill(r+1);return;}
+   for(let c=0;c<n;c++){
+    if(used.has(c)||c===r||c===n-1-r)continue;
+    fixed[r]=c;used.add(c);fill(r+1);used.delete(c);fixed[r]=-1;
+    if(out.length>=limit)return;
+   }
+  };
+  fill(0);
+  if(out.length>=limit)break;
+ }
+ correctionPermutationCache[n]=out;
+ return out;
+}
+function makePlanetaryMagicSquare(target,planet,element='النار'){
+ if(!Number.isSafeInteger(target)||target<=0)throw new Error('أدخل عددًا صحيحًا موجبًا آمنًا.');
+ const n=planetaryWafqRanks[planet];
+ if(!n)throw new Error('لم تُحدد رتبة كوكبية لهذا الكوكب.');
+ if(n===4)return makeElemental4x4MagicSquare(target,element||'النار');
+ const baseConstant=n*(n*n+1)/2;
+ if(target<baseConstant)throw new Error(`أقل ثابت للمربع الطبيعي ${n}×${n} هو ${baseConstant}؛ العدد المدخل ${target} أصغر منه.`);
+ if(n===3 && target%3!==0)throw new Error(`قيد رياضي لازم للرتبة 3×3: مركز المربع السحري يساوي ثلث الثابت؛ لذلك يجب أن يقبل العدد ${target} القسمة على 3 دون باقٍ.`);
+ const canonical=normalMagicSquare(n);
+ const baseCheck=validateGeneratedSquare(canonical,baseConstant);
+ if(!baseCheck.valid)throw new Error(`تعذر اعتماد العائلة الأساسية للرتبة ${n}×${n}: ${baseCheck.reasons.join(' ')}`);
+ const familyLabel=n%2?'السيامية (المربعات الفردية)':(n%4===0?'المتممات (المربعات الزوجية المضاعفة للأربعة)':'Strachey (المربعات الزوجية المفردة)');
+ const sources=[{square:canonical,constant:baseConstant,label:familyLabel}];
+ // اتجاه سيامي ثانٍ للرتب الفردية؛ يُفحص كعائلة مستقلة.
+ if(n%2===1)sources.push({square:normalMagicSquare(n,-1),constant:baseConstant,label:'السيامية — الاتجاه المعاكس'});
+ // Conway LUX للرتب المفردة الزوجية؛ يُجرّب قبل Strachey بوصفه مسارًا مستقلًا.
+ if(n%4===2)sources.unshift({square:luxMagicSquare(n),constant:baseConstant,label:'LUX — طريقة جون كونواي'});
+ // اتجاه بديل للمربع الفردي الفرعي في Strachey للرتبة 6×6.
+ if(n===6)sources.push({square:normalMagicSquare(6,-1),constant:baseConstant,label:'Strachey — اتجاه بديل للمربع الفرعي'});
+ // بذرتان 6×6 تجريبيتان محفوظتان؛ لا تُنسبان إلى مصدر تراثي.
+ if(n===6){
+  sources.push({square:[[22,44,31,11,61,42],[33,47,57,2,18,54],[30,65,34,58,7,17],[28,23,37,26,46,51],[66,24,49,29,39,4],[32,8,3,85,40,43]],constant:211,label:'بذرة 6×6 تجريبية ثابتها 211'});
+  sources.push({square:[[39,48,42,60,68,59],[66,65,67,46,35,37],[36,69,52,76,45,38],[63,44,55,43,54,57],[62,41,53,40,56,64],[50,49,47,51,58,61]],constant:316,label:'بذرة 6×6 تجريبية ثابتها 316'});
+ }
+ // المتمم العددي n²+1−v يحافظ على ثابت الصف والعمود والقطرين في المربع الطبيعي.
+ const complemented=sources.map(source=>({square:source.square.map(row=>row.map(v=>n*n+1-v)),constant:source.constant,label:source.label+' — المتمم العددي'}));
+ const expandedSources=[...sources,...complemented];
+ const bases=expandedSources.flatMap(source=>dihedralMagicVariants(source.square).map((square,variant)=>({square,constant:source.constant,label:source.label,variant:variant+1})));
+ let tested=0,acceptedSquare=null,acceptedMeta=null;
+ const permutations=n===3?[]:balancedCorrectionPermutations(n);
+ // العائلة الأولى: التحويل الخطي الصحيح (ضرب موحد + إزاحة موحدة) لكل بذرة.
+ for(let bi=0;bi<bases.length&&!acceptedSquare;bi++){
+  const source=bases[bi],base=source.square,seedConstant=source.constant;
+  for(let scale=1;scale<=Math.min(10000,Math.floor(target/seedConstant)+2)&&!acceptedSquare;scale++){
+   const numerator=target-scale*seedConstant;
+   if(numerator%n!==0)continue;
+   const offset=numerator/n;
+   if(scale*Math.min(...base.flat())+offset<=0)continue;
+   const trial=base.map(row=>row.map(v=>scale*v+offset));tested++;
+   const check=validateGeneratedSquare(trial,target);
+   if(check.valid){acceptedSquare=trial;acceptedMeta={family:source.label+' — تحويل خطي',variant:source.variant,seedConstant,scale,offset,remainder:0};}
+  }
+ }
+ // العائلة الثانية: توزيع الباقي بقناع تبديل؛ خانة واحدة في كل صف وعمود
+ // وخانة واحدة بالضبط على كل قطر، كي لا يختل مجموع أي خط.
+ if(!acceptedSquare && n!==3){
+  for(let bi=0;bi<bases.length&&!acceptedSquare;bi++){
+   const source=bases[bi],base=source.square,seedConstant=source.constant;
+   const maxScale=Math.min(10000,Math.floor(target/seedConstant)+2);
+   for(let scale=1;scale<=maxScale&&!acceptedSquare;scale++){
+    const q=target-scale*seedConstant,offset=Math.floor(q/n),remainder=q-n*offset;
+    if(remainder<=0||scale+offset<=0)continue;
+    for(let pi=0;pi<permutations.length&&!acceptedSquare;pi++){
+     const perm=permutations[pi];
+     const trial=base.map((row,r)=>row.map((v,c)=>scale*v+offset+(perm[r]===c?remainder:0)));
+     tested++;
+     const check=validateGeneratedSquare(trial,target);
+     if(check.valid){acceptedSquare=trial;acceptedMeta={family:source.label+' — توزيع الباقي بقناع تبديل متوازن',variant:source.variant,seedConstant,mask:pi+1,scale,offset,remainder};}
+    }
+   }
+  }
+ }
+ if(!acceptedSquare)throw new Error(`لم يعثر المحرك على مربع مستوفٍ للرتبة ${n}×${n} والعدد ${target}. فُحصت ${tested} مرشحات من عائلات البناء والتحويلات المتاحة، ولم ينجح أي منها. هذا إخفاق في نطاق البحث المنفذ وليس برهانًا على استحالة جميع المربعات الممكنة؛ لم يُغيّر الكوكب أو الرتبة أو العدد.`);
+ const finalCheck=validateGeneratedSquare(acceptedSquare,target);
+ if(!finalCheck.valid)throw new Error('أُوقف عرض المربع لأن شهادة التحقق النهائية لم تجتز جميع الشروط.');
+ return {square:acceptedSquare,order:n,baseConstant,constructionBaseConstant:acceptedMeta.seedConstant,scale:acceptedMeta.scale,offset:acceptedMeta.offset,remainder:acceptedMeta.remainder||0,constructedFallback:false,constructionFamily:acceptedMeta.family,constructionVariant:acceptedMeta.variant,correctionMask:acceptedMeta.mask||null,testedCandidates:tested,validation:finalCheck};
+}
+function locateSquareValue(square,value){
+ for(let r=0;r<square.length;r++)for(let c=0;c<square.length;c++)if(square[r][c]===value)return {r:r+1,c:c+1};
+ return null;
+}
+function fmtArabicNumber(v){return new Intl.NumberFormat('ar-EG').format(v)}
+function awfaqAttributes(target,order,square){
+ const flat=square.flat(),key=Math.min(...flat),lock=Math.max(...flat);
+ const wafq=BigInt(target),area=flat.reduce((a,b)=>a+BigInt(b),0n),control=wafq+area,goal=2n*control,origin=goal*BigInt(lock),justice=BigInt(key)+BigInt(lock);
+ const keyPos=locateSquareValue(square,key),lockPos=locateSquareValue(square,lock);
+ const rows=[
+  ['المفتاح',key,'أصغر خانة في المربع',`الصف ${keyPos.r}، العمود ${keyPos.c}`],
+  ['المغلاق',lock,'أكبر خانة في المربع',`الصف ${lockPos.r}، العمود ${lockPos.c}`],
+  ['العدل',justice,'المفتاح + المغلاق','قيمة مشتقة خارج المربع'],
+  ['الضلع والوفق',`${order} × ${fmtArabicNumber(wafq)}`,'الضلع = رتبة المربع؛ والوفق = مجموع الصف والعمود والقطر','بيانان أساسيان للرتبة والثابت'],
+  ['المساحة',area,'الوفق × الضلع','قيمة مشتقة خارج المربع'],
+  ['الضابط',control,'الوفق + المساحة','قيمة مشتقة خارج المربع'],
+  ['الغاية',goal,'ضعف الضابط','قيمة مشتقة خارج المربع'],
+  ['الأصل',origin,'الغاية × المغلاق','قيمة مشتقة خارج المربع']
+ ];
+ return rows.map(([name,value,formula,where])=>({name,value,formula,where}));
+}
+function validateGeneratedSquare(square,target){
+ const reasons=[];
+ if(!Array.isArray(square)||square.length<2||!square.every(row=>Array.isArray(row)&&row.length===square.length))return {valid:false,reasons:['بنية المربع غير مكتملة أو غير متساوية الأبعاد.']};
+ const order=square.length,vals=square.flat();
+ if(!Number.isSafeInteger(target)||target<=0)reasons.push('العدد المدخل ليس عددًا صحيحًا موجبًا.');
+ if(!Number.isSafeInteger(order*target))reasons.push('مجموع خانات المربع يتجاوز حدود الدقة الصحيحة الآمنة في JavaScript.');
+ const safeCells=vals.every(Number.isSafeInteger);
+ if(!safeCells)reasons.push('توجد خانة ليست عددًا صحيحًا آمنًا.');
+ if(!vals.every(v=>v>0))reasons.push('توجد خانة صفرية أو سالبة؛ يُمنع عرض الوفق.');
+ if(new Set(vals).size!==vals.length)reasons.push('توجد خانات مكررة.');
+ if(!safeCells)return {valid:false,reasons};
+ const targetBig=BigInt(Number.isSafeInteger(target)&&target>0?target:0);
+ const rows=square.map(row=>row.reduce((a,b)=>a+BigInt(b),0n));
+ const cols=square[0].map((_,c)=>square.reduce((a,row)=>a+BigInt(row[c]),0n));
+ const d1=square.reduce((a,row,i)=>a+BigInt(row[i]),0n),d2=square.reduce((a,row,i)=>a+BigInt(row[order-1-i]),0n);
+ const area=vals.reduce((a,b)=>a+BigInt(b),0n);
+ if(!rows.every(v=>v===targetBig))reasons.push('مجموع صف أو أكثر لا يساوي العدد المدخل.');
+ if(!cols.every(v=>v===targetBig))reasons.push('مجموع عمود أو أكثر لا يساوي العدد المدخل.');
+ if(d1!==targetBig||d2!==targetBig)reasons.push('أحد القطرين لا يساوي العدد المدخل.');
+ if(area!==BigInt(order)*targetBig)reasons.push('مجموع الخانات لا يساوي رتبة المربع × العدد المدخل.');
+ return {valid:reasons.length===0,reasons,rows,cols,d1,d2,area};
+}
+function gcdPositive(a,b){a=BigInt(a);b=BigInt(b);if(a<0n)a=-a;if(b<0n)b=-b;while(b){const t=a%b;a=b;b=t;}return a||1n;}
+function rationalCellText(n,order){const nn=BigInt(n),oo=BigInt(order),g=gcdPositive(nn,oo),a=nn/g,b=oo/g;return b===1n?fmtArabicNumber(a):`${fmtArabicNumber(a)} ÷ ${fmtArabicNumber(b)}`;}
+let latestSquareAcceptance=null;
+let latestAppointmentAcceptance=null;
+let latestAppointmentCount=0;
+let latestKeyAcceptance=null;
+// وجود مفتاح عنصري في قالب لا يثبت وحده توافقه مع ساعة/وقت العمل؛
+// لا نعلن اجتماع الشروط حتى توجد قاعدة موثقة ويجتازها فحص مستقل.
+let latestKeyTimeAcceptance=null;
+function updateCombinedCompatibility(){
+ const square=$('squareAcceptanceState'),appointment=$('appointmentAcceptanceState'),key=$('keyAcceptanceState'),full=$('fullCompatibilityState');
+ if(!square||!appointment||!full)return;
+ square.textContent=latestSquareAcceptance===true?'قبول المربع: مقبول حسابيًا؛ اجتاز الصفوف والأعمدة والقطرين والخانات الصحيحة الموجبة المختلفة.':latestSquareAcceptance===false?'قبول المربع: مرفوض؛ لم ينتج مربع مستوفٍ للشروط.':'قبول المربع: لم يُفحص بعد.';
+ square.className='small '+(latestSquareAcceptance===true?'ok':latestSquareAcceptance===false?'bad':'muted');
+ appointment.textContent=latestAppointmentAcceptance===true?`قبول الموعد: مقبول وفق معيار البحث التقريبي؛ عدد الفترات المستوفية ${fmtArabicNumber(latestAppointmentCount)}.`:latestAppointmentAcceptance===false?'قبول الموعد: مرفوض؛ لم يُعثر على فترة مستوفية في نطاق البحث الحالي.':latestAppointmentCount>0?`المواعيد: عُثر على ${fmtArabicNumber(latestAppointmentCount)} مرشحًا بالنموذج التقريبي، لكنها غير معتمدة بمحرك أفيميرس مرجعي.`:'قبول الموعد: لم يُفحص بعد.';
+ appointment.className='small '+(latestAppointmentAcceptance===true?'ok':latestAppointmentAcceptance===false?'bad':'muted');
+ if(key){
+  if(latestKeyAcceptance===false){key.textContent='شرط المفتاح: مرفوض؛ لم يطابق الموضع الشرط المحدد.';key.className='small bad';}
+  else if(latestKeyAcceptance===true){key.textContent=latestKeyTimeAcceptance===true?'شرط المفتاح: اجتاز فحص الموضع وربطه بالوقت وفق القاعدة المعلنة.':'المفتاح العنصري: موضعه أول خانة في قالب 4×4 وفق الشاهد المذكور؛ لكن ربط المفتاح بساعة/وقت العمل لم يُفحص بقاعدة موثقة، لذلك يظل شرط المفتاح الزمني غير محسوم.';key.className='small muted';}
+  else{key.textContent='شرط المفتاح: غير محسوم؛ لا يوجد قالب/مرجع موثق يحدد مفتاحًا عنصريًا لهذه الرتبة، ولا يجوز اعتبار أصغر خانة مفتاحًا عنصريًا تلقائيًا.';key.className='small muted';}
+ }
+ if(latestSquareAcceptance===true&&latestAppointmentAcceptance===true&&latestKeyAcceptance===true&&latestKeyTimeAcceptance===true){full.textContent=`اجتماع الشروط: اجتاز المربع والموعد وموضع المفتاح وربطه بالوقت وفق القاعدة الموثقة (${fmtArabicNumber(latestAppointmentCount)} فترة/فترات). هذا قبول داخل النموذج، لا يثبت نجاح الأمر في الواقع.`;full.className='small ok';}
+ else if(latestSquareAcceptance===false||latestAppointmentAcceptance===false||latestKeyAcceptance===false||latestKeyTimeAcceptance===false){const reasons=[];if(latestSquareAcceptance===false)reasons.push('المربع غير مقبول');if(latestAppointmentAcceptance===false)reasons.push('لا يوجد موعد مقبول');if(latestKeyAcceptance===false)reasons.push('شرط المفتاح غير مقبول');if(latestKeyTimeAcceptance===false)reasons.push('ربط المفتاح بالوقت غير مقبول');full.textContent='التوافق الجامع: غير متحقق؛ '+reasons.join('، ')+'. يظل كل قبول جزئي مستقلًا ولا يعوّض الشرط الفاشل.';full.className='small bad';}
+ else{full.textContent='التوافق الجامع: غير مثبت. قد يكون المربع مقبولًا حسابيًا، لكن الموعد الدقيق لم يُعتمد بمحرك Swiss/JPL موحّد، كما أن المفتاح أو ربط موضعه بالوقت غير موثق/غير مفحوص؛ لذلك لا يصح إعلان توافق كامل.';full.className='small muted';}
+}
+
+function showFallbackDistribution(n,sign,planet,error){
+ latestSquareAcceptance=false;latestKeyAcceptance=null;latestKeyTimeAcceptance=null;updateCombinedCompatibility();
+ const order=planetaryWafqRanks[planet],gate=$('awfaqGate'),card=$('awfaqCard'),grid=$('awfaqGrid'),attrs=$('awfaqAttributes');
+ $('awfaqNumber').textContent=fmtArabicNumber(n);$('awfaqPlanet').textContent=`${planet} · الرتبة المحددة ${order}×${order}`;
+ $('awfaqSignElement').textContent=`${sign} · ${signElements[sign]}`;$('awfaqConstant').textContent=fmtArabicNumber(n);
+ $('awfaqRankInfo').textContent=`تعذر إنشاء مربع مستوفٍ لشروط الرتبة ${order}×${order} بالطرق المختبرة. لم يتغير الكوكب أو البرج أو الرتبة.`;
+ $('awfaqCompatibility').textContent='مرفوض: لا توجد شبكة معتمدة لهذا العدد والرتبة في نتائج الطرق التي اختبرها المحرك. لن تُعرض شبكة بديلة أو مفاتيح أو مغاليق أو أصول مشتقة حتى لا يُفهم البديل على أنه وفق صحيح.';
+ $('awfaqMethod').textContent='سبب الرفض: '+(error&&error.message?error.message:'لم يعثر المحرك على بناء صالح.')+' هذا فشل في الطرق البرمجية المختبرة، وليس برهانًا على استحالة جميع المربعات الممكنة. لا يتغير هذا الحكم بمرور الوقت؛ يتطلب إعادة الاختبار عند تغيير العدد أو تطوير طريقة البناء.';
+ attrs.replaceChildren();attrs.hidden=true;grid.replaceChildren();grid.hidden=true;const elemental=$('elementalKeyInfo');if(elemental){elemental.hidden=true;elemental.textContent='';}
+ $('awfaqCheck').textContent='لم يُعرض مربع، ولم تُحسب مشتقاته أو مواضع مفتاحه ومغلاقه؛ السبب موضح أعلاه.';
+ $('awfaqCheck').className='small bad';card.hidden=false;
+ gate.textContent=`مرفوض — لم يُنشأ وفق مستوفٍ للرتبة ${order}×${order}. لم يُستبدل الكوكب أو الرتبة.`;gate.className='small bad';
+}
+function updateAwfaq(n,sign,planet){
+ latestSquareAcceptance=null;latestAppointmentAcceptance=null;latestAppointmentCount=0;latestKeyAcceptance=null;latestKeyTimeAcceptance=null;updateCombinedCompatibility();
+ const gate=$('awfaqGate');$('awfaqCard').hidden=true;$('awfaqGrid').hidden=false;$('awfaqAttributes').hidden=false;$('awfaqGrid').replaceChildren();$('awfaqGrid').className='magic-grid';$('awfaqGrid').setAttribute('aria-label','شبكة الوفق');$('awfaqAttributes').replaceChildren();
+ try{
+  const generated=makePlanetaryMagicSquare(n,planet,signElements[sign]),square=generated.square,order=generated.order,check=validateGeneratedSquare(square,n);
+  if(!check.valid){latestSquareAcceptance=false;updateCombinedCompatibility();gate.textContent='مرفوض — لم يُعرض الوفق: '+check.reasons.join(' ');gate.className='small bad';return;}
+  latestSquareAcceptance=true;latestKeyAcceptance=generated.elementalTemplate===true?true:null;updateCombinedCompatibility();
+  const attrs=awfaqAttributes(n,order,square),constant=n;
+  $('awfaqNumber').textContent=fmtArabicNumber(n);
+  $('awfaqPlanet').textContent=`${planet} · الرتبة الكوكبية المعتمدة في جدول البرنامج ${order}×${order}`;
+  $('awfaqSignElement').textContent=`${sign} · ${signElements[sign]}`;
+  $('awfaqConstant').textContent=fmtArabicNumber(constant);
+  $('awfaqRankInfo').textContent=generated.elementalTemplate?`الكوكب: ${planet}؛ الرتبة: 4×4؛ قالب العنصر: ${generated.element}. الثابت الأساسي 34، ثم أضيفت إزاحة منتظمة ${generated.offset} إلى الخانات، وتصحيح متوازن مقداره ${generated.remainder} في صفوف وأعمدة وقطرين للحفاظ على الثابت ${n}. هذا تحويل رياضي للنسخة البرمجية.`:generated.constructedFallback?`الكوكب: ${planet}؛ الرتبة: ${order}×${order}. استُخدم قالب رياضي تجريبي داخلي، ثم التحويل: ضرب كل خانة في ${generated.seedTransform.scale} وإضافة ${generated.seedTransform.offset} إليها. اجتاز الناتج فحص الصفوف والأعمدة والقطرين والخانات المختلفة؛ ولا يُنسب هذا القالب إلى مصدر تراثي.`:`الكوكب: ${planet}؛ الرتبة: ${order}×${order}. عائلة البناء: ${generated.constructionFamily}. نسخة التحويل: ${generated.constructionVariant}؛ عدد المرشحات المفحوصة قبل النجاح: ${generated.testedCandidates}. الثابت المرجعي لهذه العائلة ${generated.constructionBaseConstant}. معامل الضرب ${generated.scale} والإزاحة ${generated.offset}${generated.remainder?` وتصحيح الباقي ${generated.remainder}`:''}.`;
+  $('awfaqCompatibility').textContent=generated.elementalTemplate?`النتيجة: اجتاز المربع اختبار الصفوف والأعمدة والقطرين والخانات الموجبة المختلفة. مفتاح الأصول الثمانية هو أصغر خانة حسابيًا، ومفتاح القالب العنصري هو أول خانة: ${fmtArabicNumber(generated.elementKey)} في الصف 1 والعمود 1. هذان اصطلاحان مختلفان، وقد فُصلا في العرض.`:`النتيجة: اجتاز المربع اختبار الصفوف والأعمدة والقطرين والخانات الموجبة المختلفة. المفتاح في الأصول الثمانية هو أصغر خانة، والمغلاق أكبر خانة. لم يُعتمد مفتاح عنصري مستقل لهذه الرتبة لعدم توفر قالب عنصري موثق مماثل لها في المصدر الذي أضيف.`;
+  $('awfaqMethod').textContent=generated.elementalTemplate?'قالب العنصر مأخوذ من الأشكال الأربعة المنشورة في إحياء أصول الحكمة، ص 160، وشرح المفتاح في أول خانة ص 161. المصدر نسخة تجميعية معاصرة تنسب مادتها إلى Manbaʿ Uṣūl al-Ḥikmah وShams al-Maʿārif؛ لذلك نوثقها بوصفها شاهدًا في هذه النسخة لا تحقيقًا لمخطوط أصلي. أما الإزاحة والتصحيح المتوازن لإيصال مجموع كل خط إلى العدد المدخل فهما تكييف رياضي برمجي اختُبر حسابيًا، لا ننسبهما حرفيًا إلى المؤلف.' : generated.constructedFallback?`طريقة الإنشاء: قالب 6×6 تجريبي داخلي، ثم تحويل خطي موحد: كل خانة × ${generated.seedTransform.scale} + ${generated.seedTransform.offset}. هذا بناء رياضي اختُبر آليًا، وليس طريقة منسوبة إلى مخطوط أو مؤلف. اجتازت الخانات الـ36 شرط الإيجابية والتفرّد، واجتازت الصفوف والأعمدة والقطرين شرط المجموع ${n}.` : `هذا وفق حسابي تجريبي مرتبط برتبة الكوكب المستخرج من الرقم. عائلة البناء التي نجحت: ${generated.constructionFamily}؛ نسخة التحويل ${generated.constructionVariant}، بعد فحص ${generated.testedCandidates} مرشحًا. يفحص المحرك كل صف وعمود وقطر وإيجابية الخانات وتفرّدها قبل العرض. لا تُنسب هذه التحويلات إلى مخطوط أو مؤلف تاريخي. لا يغيّر البرنامج الكوكب أو الرتبة إذا تعذر البناء؛ بل يرفض ويذكر سبب الفشل وحدود البحث.`;
+  const elementalInfo=$('elementalKeyInfo');
+  if(generated.elementalTemplate){elementalInfo.hidden=false;elementalInfo.textContent=`مفتاح الوفق العنصري بحسب القالب: ${fmtArabicNumber(generated.elementKey)} — أول خانة (الصف 1، العمود 1)، قالب ${generated.element}. هذا اصطلاح مختلف عن مفتاح الأصول الثمانية الذي يظل أصغر خانة في المربع.`;}else{elementalInfo.hidden=true;elementalInfo.textContent='';}
+  const attrBox=$('awfaqAttributes');attrBox.className='attr-list';
+  for(const a of attrs){const d=document.createElement('div');d.className='attr-item';const b=document.createElement('b');b.textContent=`${a.name}: ${typeof a.value==='string'?a.value:fmtArabicNumber(a.value)}`;const p=document.createElement('div');p.textContent=a.formula;const q=document.createElement('div');q.className='small muted';q.textContent=a.where;d.append(b,p,q);attrBox.append(d);}
+  const grid=$('awfaqGrid');grid.className='magic-grid';grid.setAttribute('aria-label','شبكة الوفق');grid.style.setProperty('--n',order);
+  const keyPos=locateSquareValue(square,Math.min(...square.flat())),lockPos=locateSquareValue(square,Math.max(...square.flat()));
+  for(let r=0;r<order;r++)for(let c=0;c<order;c++){const v=square[r][c],cell=document.createElement('div');cell.className='magic-cell';cell.textContent=fmtArabicNumber(v);if(r+1===keyPos.r&&c+1===keyPos.c){cell.classList.add('key');const tag=document.createElement('small');tag.textContent='مفتاح الأصول';cell.append(tag);}if(generated.elementalTemplate&&r===0&&c===0){cell.classList.add('elemental-key');const tag=document.createElement('small');tag.textContent='المفتاح العنصري';cell.append(tag);}if(r+1===lockPos.r&&c+1===lockPos.c){cell.classList.add('lock');const tag=document.createElement('small');tag.textContent='المغلاق';cell.append(tag);}grid.append(cell);}
+  $('awfaqCheck').textContent=`اجتاز التحقق الحسابي: الصفوف ${check.rows.join(' · ')}؛ الأعمدة ${check.cols.join(' · ')}؛ القطران ${check.d1} و${check.d2}؛ المساحة ${check.area}؛ عدد الخانات الفريدة ${order*order}.`;
+  $('awfaqCheck').className='small ok';$('awfaqCard').hidden=false;
+  gate.textContent=`قبول المربع فقط: اجتاز وفق ${planet} برتبة ${order}×${order} الاختبارات الحسابية. هذا لا يعني قبول الموعد أو تحقق التوافق الجامع.`;gate.className='small ok';updateCombinedCompatibility();
+ }catch(err){showFallbackDistribution(n,sign,planet,err);}
+}
+
+function runAwfaqSelfTests(){
+ const summary=$('awfaqTestSummary'),log=$('awfaqTestLog');if(!summary||!log)return;
+ summary.textContent='جارٍ تشغيل الاختبارات…';log.replaceChildren();
+ // ثلاث فئات منفصلة لا تتداخل: مربع صحيح، رفض رياضي مبرر، أو فشل طريقة/تحقق.
+ let planetaryPassed=0,planetaryFailed=0,expectedReject=0,excluded=0;
+ let elementalPassed=0,elementalFailed=0;
+ const lines=[],failureExamples=[];
+ const addExample=t=>{if(failureExamples.length<20)failureExamples.push(t);};
+ for(const [planet,order] of Object.entries(planetaryWafqRanks)){
+  const minimum=order*(order*order+1)/2;
+  let rankPass=0,rankFail=0,rankExpected=0,rankTested=0,firstFail=[];
+  const maxSafeTarget=Math.floor(Number.MAX_SAFE_INTEGER/order);
+  const samples=new Set();
+  // عينة متتابعة محدودة حتى لا يجمّد الاختبار الهاتف؛ تُفحص كل شبكة
+  // بفاحص مستقل كامل، ولا يُدّعى أن العينة تغطي جميع الأعداد الممكنة.
+  for(let v=minimum;v<=Math.min(5000,minimum+23);v++)samples.add(v);
+  for(const v of [minimum,minimum+1,minimum+2,minimum+3,minimum+order,minimum+order*order,679,1145,1238,3100,1000000])samples.add(v);
+  for(const target of [...samples].sort((a,b)=>a-b)){
+   if(!Number.isSafeInteger(target)||target<minimum||target>maxSafeTarget){excluded++;continue;}
+   rankTested++;
+   try{
+    const made=makePlanetaryMagicSquare(target,planet);
+    const chk=validateGeneratedSquare(made.square,target);
+    if(chk.valid){planetaryPassed++;rankPass++;}
+    else{planetaryFailed++;rankFail++;const msg=`خلل تحقق بعد الإنشاء: ${planet}، العدد ${target}؛ ${chk.reasons.join(' ')}`;if(firstFail.length<8)firstFail.push(msg);addExample(msg);}
+   }catch(e){
+    const mathematicallyExpected=(order===3&&target%3!==0);
+    if(mathematicallyExpected){expectedReject++;rankExpected++;}
+    else{planetaryFailed++;rankFail++;const msg=`فشل طريقة الإنشاء وليس استحالة مثبتة: ${planet}، العدد ${target}؛ ${e.message}`;if(firstFail.length<8)firstFail.push(msg);addExample(msg);}
+   }
+  }
+  // اختبار أقل من الحد الأدنى مستقل عن نطاق العينات، لكنه يُضم إلى إجمالي الحالات حتى تتطابق المجاميع.
+  rankTested++;
+  try{makePlanetaryMagicSquare(minimum-1,planet);planetaryFailed++;rankFail++;addExample(`قُبل عدد دون الحد الأدنى ${minimum} للرتبة ${order}×${order}.`);}
+  catch(e){expectedReject++;rankExpected++;}
+  lines.push(`${planet} ${order}×${order}: إجمالي الحالات المختبرة ${rankTested} (بما فيها اختبار ما دون الحد الأدنى)؛ صحيح ${rankPass}؛ رفض رياضي مبرر ${rankExpected}؛ فشل طريقة/تحقق ${rankFail}.`);
+ }
+ const elementalExamples=[];
+ for(const element of ['النار','الأرض','الهواء','الماء'])for(let target=34;target<=500;target++){
+  try{const made=makeElemental4x4MagicSquare(target,element);const chk=validateGeneratedSquare(made.square,target);if(chk.valid)elementalPassed++;else{elementalFailed++;if(elementalExamples.length<12)elementalExamples.push(`${element} ${target}: ${chk.reasons.join(' ')}`);}}
+  catch(e){elementalFailed++;if(elementalExamples.length<12)elementalExamples.push(`${element} ${target}: ${e.message}`);}
+ }
+ for(const x of elementalExamples)addExample('قالب عنصري: '+x);
+ // تحقق مستقل من أمثلة بارزة؛ لا يُستخدم لإخفاء فشل النطاق العام.
+ const smoke=[['المريخ',66],['المريخ',67],['الشمس',317],['الزهرة',1238],['الزهرة',3100],['القمر',786]];
+ const smokeLines=[];let smokePassed=0,smokeFailed=0;
+ for(const [planet,target] of smoke){try{const made=makePlanetaryMagicSquare(target,planet);const chk=validateGeneratedSquare(made.square,target);if(chk.valid){smokePassed++;smokeLines.push(`اختبار المثال ${planet} ${target}: ناجح.`);}else{smokeFailed++;smokeLines.push(`اختبار المثال ${planet} ${target}: فشل تحقق — ${chk.reasons.join(' ')}`);}}catch(e){smokeFailed++;smokeLines.push(`اختبار المثال ${planet} ${target}: لم تُنشأ شبكة — ${e.message}`);}}
+ const totalPlanetary=planetaryPassed+planetaryFailed+expectedReject;
+ // اختبارات مستقلة للعائلات المضافة: الاتجاه المعاكس والمتمم العددي.
+ let familyPassed=0,familyFailed=0;const familyLines=[];
+ for(const order of [3,5,6,7,8,9]){
+  const constant=order*(order*order+1)/2;
+  const directionSquare=normalMagicSquare(order,order===6?-1:-1);
+  const complement=directionSquare.map(row=>row.map(v=>order*order+1-v));
+  for(const [label,square] of [[`اتجاه بديل ${order}×${order}`,directionSquare],[`متمم عددي ${order}×${order}`,complement]]){
+   const chk=validateGeneratedSquare(square,constant);
+   if(chk.valid){familyPassed++;familyLines.push(`${label}: ناجح.`);}
+   else{familyFailed++;familyLines.push(`${label}: فشل — ${chk.reasons.join(' ')}`);}
+  }
+ }
+ const luxCheck=validateGeneratedSquare(luxMagicSquare(6),111);
+ if(luxCheck.valid){familyPassed++;familyLines.push('LUX كونواي 6×6: ناجح.');}
+ else{familyFailed++;familyLines.push('LUX كونواي 6×6: فشل — '+luxCheck.reasons.join(' '));}
+ const fullyClear=planetaryFailed===0&&elementalFailed===0&&smokeFailed===0&&familyFailed===0;
+ summary.textContent=`${fullyClear?'اكتملت هذه العينة بلا فشل.':'لم تكتمل العينة بلا فشل: راجع سجل الحالات.'} الأوفاق الكوكبية: صحيح ${planetaryPassed}؛ رفض رياضي مبرر ${expectedReject}؛ فشل طريقة/تحقق ${planetaryFailed}؛ إجمالي الحالات ${totalPlanetary}. القوالب العنصرية: صحيح ${elementalPassed}؛ فشل ${elementalFailed}. اختبارات العائلات الإضافية: ناجح ${familyPassed}؛ فاشل ${familyFailed}. أمثلة التحقق المستقل: ناجح ${smokePassed}؛ فاشل ${smokeFailed}. عينات مستبعدة لأسباب حدود الأعداد: ${excluded}.`;
+ summary.className='small '+(fullyClear?'ok':'bad');
+ const intro=document.createElement('p');intro.textContent='طريقة قراءة التقرير: «صحيح» يعني شبكة اجتازت جميع الصفوف والأعمدة والقطرين وإيجابية الخانات وتفرّدها. «رفض رياضي مبرر» يعني شرطًا لازمًا معروفًا يمنع القبول (مثل ثبات 3×3 غير القابل للقسمة على 3 أو العدد دون الحد الأدنى). «فشل طريقة/تحقق» يعني أن المحرك لم يُنتج شبكة صالحة؛ ولا يُسمى استحالة رياضية إلا ببرهان مستقل. لا تُجمع القوالب العنصرية مع الأوفاق الكوكبية في رقم نجاح واحد.';log.append(intro);
+ for(const line of lines){const p=document.createElement('p');p.textContent=line;log.append(p);}
+ const eLine=document.createElement('p');eLine.textContent=`القوالب العنصرية 4×4 (النار والأرض والهواء والماء، الثوابت 34–500): صحيح ${elementalPassed}؛ فشل ${elementalFailed}؛ إجمالي 1,868.`;log.append(eLine);
+ const familyTitle=document.createElement('p');familyTitle.textContent='اختبارات العائلات المضافة (الاتجاه البديل والمتمم العددي):';log.append(familyTitle);
+ for(const line of familyLines){const p=document.createElement('p');p.textContent=line;log.append(p);}
+ const smokeTitle=document.createElement('p');smokeTitle.textContent='اختبارات أمثلة مستقلة:';log.append(smokeTitle);
+ for(const line of smokeLines){const p=document.createElement('p');p.textContent=line;log.append(p);}
+ const ex=document.createElement('p');ex.textContent='أمثلة من حالات الفشل (إن وجدت): '+(failureExamples.length?failureExamples.join(' • '):'لا توجد حالات فشل في العينة.');log.append(ex);
+ const when=document.createElement('p');when.textContent='وقت الاختبار: '+new Date().toLocaleString('ar-EG')+' · تقرير منفصل للفئات؛ لا يثبت الاستحالة إلا الشرط الرياضي المبيّن.';log.append(when);
+}
+function initializeAwfaqTests(){const b=$('runAwfaqTests');if(b)b.addEventListener('click',runAwfaqSelfTests);}
+
+function appointmentAspectCheck(date,focus,ruler,orb){
+ const L=planetaryLongitudes(date),anchors=[...new Set([focus,ruler])],positive=[],difficult=[],conjunctions=[];
+ for(const anchor of anchors)for(const other of Object.keys(L)){
+  if(other===anchor)continue;
+  const a=anchors.indexOf(anchor),b=Object.keys(L).indexOf(other);
+  if(anchors.some((x,i)=>i<a&&x===other))continue;
+  const asp=closestAspect(L[anchor],L[other],orb);
+  if(!asp)continue;
+  const item={a:anchor,b:other,name:asp.name,orb:asp.orb};
+  if(asp.name==='تثليث'||asp.name==='تسديس')positive.push(item);
+  else if(asp.name==='تربيع'||asp.name==='مقابلة')difficult.push(item);
+  else if(asp.name==='اقتران')conjunctions.push(item);
+ }
+ return {valid:positive.length>0&&difficult.length===0&&conjunctions.length===0,positive,difficult,conjunctions};
+}
+async function run(){
+ const runButton=$("go");
+ if(runButton.disabled)return;
+ runButton.disabled=true;
+ const oldButtonText=runButton.textContent;
+ runButton.textContent="جارٍ الحساب…";
+ try {
+ const rawNumber=$("number").value.trim().replace(/[٠-٩]/g,ch=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)));let bigN;try{if(!/^\d+$/.test(rawNumber))throw 0;bigN=BigInt(rawNumber);}catch(e){alert('أدخل عددًا صحيحًا موجبًا دون كسور أو علامات.');return;}
+ const n=bigN<=BigInt(Number.MAX_SAFE_INTEGER)?Number(bigN):null,lat=Number($("lat").value),lon=Number($("lon").value),days=Number($("days").value),tzMode=$("tzMode").value;
+ if(!Number.isInteger(days)||days<1||days>365){alert("اختر مدة بحث صحيحة من يوم إلى 365 يومًا.");return;}
+ if(tzMode!=="2"&&tzMode!=="3"){
+  try{new Intl.DateTimeFormat("en-US",{timeZone:selectedTimeZone(tzMode)});}
+  catch(e){alert("اسم المنطقة الزمنية غير معروف. أدخل اسم IANA صحيحًا مثل Asia/Riyadh أو Europe/London.");return}
+ }
+ if(bigN<=0n){alert("أدخل عددًا صحيحًا موجبًا.");return}
+ if($("lat").value.trim()===""||$("lon").value.trim()===""||!Number.isFinite(lat)||Math.abs(lat)>89.8||!Number.isFinite(lon)||Math.abs(lon)>180){alert("أدخل خط العرض والطول بصورة صحيحة. يسمح البرنامج بخطوط العرض حتى 89.8° شمالًا وجنوبًا؛ وقد لا يوجد شروق أو غروب في بعض الأيام قرب القطبين.");return}
+ const raw12=Number(bigN%12n),raw7=Number(bigN%7n),a=raw12||12,b=raw7||7,sign=signs[a-1],planet=planets[b-1];
+ $("numberResult").hidden=false;$("appointment").hidden=false;
+ $("sign").textContent=sign;$("planet").textContent=planet;$("signElement").textContent=`عنصر ${sign}: ${signElements[sign]}`;$("planetNature").textContent=`طبيعة ${planet}: ${planetaryNature[planet]}`;
+ renderTemperamentMatch(sign,planet);$("bodyResult").textContent=bodyParts[sign];$("incenseResult").textContent=incense[planet];$("metalResult").textContent=metals[planet];
+ $("r12").textContent=`الباقي الحقيقي ${raw12}${raw12===0?"؛ ويُعامل على أنه 12 في جدول الأبراج":""}`;$("r7").textContent=`الباقي الحقيقي ${raw7}${raw7===0?"؛ ويُعامل على أنه 7 في جدول الكواكب":""}`;
+ $("math").textContent=`${fmtArabicNumber(bigN)} ÷ 12: الباقي الحقيقي ${raw12}${raw12===0?"، ويُعامل على أنه 12":""} ← ${sign} (عنصره ${signElements[sign]}). ${fmtArabicNumber(bigN)} ÷ 7: الباقي الحقيقي ${raw7}${raw7===0?"، ويُعامل على أنه 7":""} ← ${planet} وفق جدول الرقم الخاص بالبرنامج.`;
+ if(n!==null)updateAwfaq(n,sign,planet);else showFallbackDistribution(bigN,sign,planet,new Error("العدد أكبر من الحد الذي يمكن لمحرك المربع الصارم تمثيله بدقة صحيحة في JavaScript."));
+ $("skyCard").hidden=false;
+ if(!$("skyDateTime").value) $("skyDateTime").value=localDateTimeValue(new Date());
+ renderSkyAnalysis(new Date($("skyDateTime").value));
+ const now=new Date();
+ // Determine the selected zone's local calendar date; recalculate its offset for each result to honor DST.
+ const nowOffset=offsetForDate(now,tzMode);
+ const localNow=new Date(now.getTime()+nowOffset*3600000);
+ let found=[];
+ const rejectionStats=new Map();
+ function recordRejection(reason,dt){
+  let item=rejectionStats.get(reason);if(!item){item={count:0,examples:[]};rejectionStats.set(reason,item);}
+  item.count++;if(item.examples.length<3)item.examples.push(`${localDateParts(dt,tzMode)} · ${fmt(dt,tzMode)}`);
+ }
+ for(let offset=0;offset<days;offset++){
+   const base=new Date(Date.UTC(localNow.getUTCFullYear(),localNow.getUTCMonth(),localNow.getUTCDate()+offset));
+   const Y=base.getUTCFullYear(), M=base.getUTCMonth()+1, D=base.getUTCDate();
+      const rise=sunriseSunsetUTC(base,lat,lon,true),set=sunriseSunsetUTC(base,lat,lon,false);
+   const nextBase=new Date(Date.UTC(Y,M-1,D+1));
+   const nextRise=sunriseSunsetUTC(nextBase,lat,lon,true);
+   if(!rise||!set||!nextRise)continue;
+   const weekday=base.getUTCDay();
+   // A displayed minute is accepted only when its beginning, midpoint and final millisecond
+   // all satisfy both conditions; partial boundary minutes are excluded.
+   async function scanWholeMinutes(periodStart,periodEnd,night){
+    let active=null;
+    const first=Math.ceil(Math.max(periodStart,now.getTime())/60000)*60000;
+    let scannedMinutes=0,workerBatch=[],workerCursor=0;
+    for(let t=first;t+60000<=periodEnd;t+=60000){
+     if(workerCursor>=workerBatch.length){
+      const batchTimes=[];for(let k=0;k<20 && t+k*60000+60000<=periodEnd;k++){const mt=t+k*60000;batchTimes.push(mt,mt+30000,mt+59999);}
+      workerBatch=await workerHorizonBatch(batchTimes,lat,lon,rise.getTime(),set.getTime(),nextRise.getTime(),weekday);workerCursor=0;
+     }
+     const minuteReasons=new Set(),sampleResults=[];
+     for(let j=0;j<3;j++){
+      const sample=workerBatch[workerCursor++],dt=new Date(sample.time),reasons=[],si=Math.floor(sample.ascendant/30);
+      if(si!==a-1)reasons.push(`الطالع غير المطلوب: ${signs[si]} بدل ${sign}`);
+      if(sample.ruler!==planet)reasons.push(`كوكب الساعة غير المطلوب: ${sample.ruler} بدل ${planet}`);
+      if(!reasons.length){
+       const aspectCheck=appointmentAspectCheck(dt,planet,signRulers[sign],Number($('aspectOrb')?.value||6));
+       if(aspectCheck.difficult.length)reasons.push('وجود تربيع أو مقابلة ضمن الهامش');
+       if(aspectCheck.conjunctions.length)reasons.push('وجود اقتران ضمن الهامش');
+       if(!aspectCheck.positive.length)reasons.push('عدم وجود تسديس أو تثليث مستوفٍ للهامش');
+      }
+      sampleResults.push(reasons);
+     }
+     const good=sampleResults.every(reasons=>reasons.length===0);
+     if(!good){for(const reasons of sampleResults)for(const reason of reasons)minuteReasons.add(reason);for(const reason of minuteReasons)recordRejection(reason,new Date(t));}
+     if(good){if(active===null)active=t;}
+     else if(active!==null){
+      const finish=t;
+      if(finish-active>=60000)found.push({start:new Date(active),end:new Date(finish),day:weekday});
+      active=null;
+     }
+     scannedMinutes++;
+     if(scannedMinutes%20===0){
+      $("status").textContent=`جارٍ فحص اليوم ${offset+1} من ${days}… تم فحص ${scannedMinutes} دقيقة من الفترة الحالية. الحساب محلي تقريبي.`;
+      await new Promise(resolve=>setTimeout(resolve,0));
+     }
+    }
+    if(active!==null){
+     const finish=Math.floor(periodEnd/60000)*60000;
+     if(finish-active>=60000)found.push({start:new Date(active),end:new Date(finish),day:weekday});
+    }
+   }
+   await scanWholeMinutes(rise.getTime(),set.getTime(),false);
+   // Night is measured from local sunset to the following sunrise; planetary sequence continues.
+   await scanWholeMinutes(set.getTime(),nextRise.getTime(),true);
+ }
+ found.sort((x,y)=>x.start-y.start);
+ const unique=[];
+ // Merge only overlapping or exactly adjacent intervals. Never bridge a minute
+ // in which either the ascendant sign or planetary-hour ruler failed to match.
+ for(const f of found){
+   if(!unique.length || f.start.getTime()>unique[unique.length-1].end.getTime()) unique.push(f);
+   else if(f.end.getTime()>unique[unique.length-1].end.getTime()) unique[unique.length-1].end=f.end;
+ }
+ const dates=$("dates");dates.innerHTML="";
+ const rejected=$('rejectedLog');rejected.replaceChildren();
+ if(!rejectionStats.size){rejected.textContent='لم تُسجل دقائق مرفوضة ضمن الفترات التي فُحصت؛ أو لم تتوفر فترة قابلة للفحص.';}
+ else{
+  const intro=document.createElement('p');intro.textContent='هذا سجل تجميعي لأسباب رفض الدقائق، وليس سجلًا منفصلًا لكل ثانية. قد تظهر الدقيقة تحت أكثر من سبب إذا اختلفت نتيجة بداية الدقيقة ووسطها ونهايتها.';rejected.append(intro);
+  for(const [reason,item] of rejectionStats){const p=document.createElement('p');p.textContent=`${reason}: ${item.count} دقيقة متأثرة. أمثلة: ${item.examples.join('؛ ')}`;rejected.append(p);}
+ }
+ if(!unique.length){
+  $("status").textContent=`لم أجد وقتًا يجمع الطالع المطلوب وساعة الكوكب والاتصالات المقبولة معًا خلال ${days} يومًا بالإحداثيات والإعدادات الحالية. هذا لا يبطل صحة المربع الحسابية؛ لكنه يعني أن شرط الموعد الكامل لم يتحقق في فترة البحث.`;
+  latestAppointmentAcceptance=false;latestAppointmentCount=0;updateCombinedCompatibility();
+  return;
+ }
+ const periodCount=unique.length===1?'فترة واحدة':unique.length===2?'فترتين':unique.length<=10?`${new Intl.NumberFormat('ar-EG').format(unique.length)} فترات`:`${new Intl.NumberFormat('ar-EG').format(unique.length)} فترة`;
+ $("status").textContent=`عثر البحث التقريبي على ${periodCount} مرشحة غير معتمدة: الطالع ${sign}، ساعة ${planet}، ووجود تسديس/تثليث بين كوكب الرقم أو حاكم البرج دون تربيع/مقابلة/اقتران ضمن الهامش، مع فحص بداية ووسط ونهاية كل دقيقة. تُعرض جميع الفترات التي عثر عليها البحث. هذه المرشحات تعتمد على النموذج المحلي التقريبي؛ مواضع الاتصالات لم تُحسب بعد بمحرك Swiss/JPL موحّد ومتحقق منه، فلا تُستخدم كموعد فلكي دقيق أو معتمد.`;
+ latestAppointmentAcceptance=null;latestAppointmentCount=unique.length;updateCombinedCompatibility();
+ unique.forEach((f,i)=>{
+   const box=document.createElement("div");box.className="result";box.style.margin="10px 0";
+   const startDateLabel=localDateParts(f.start,tzMode);
+   const lastIncludedInstant=new Date(f.end.getTime()-1);
+   const endDateLabel=localDateParts(lastIncludedInstant,tzMode);
+   const crossesDate=endDateLabel!==startDateLabel;
+   const strong=document.createElement("strong");strong.textContent=startDateLabel;
+   const p=document.createElement("p");p.style.margin="6px 0 0";p.textContent=`من ${fmt(f.start,tzMode)} إلى ${fmt(f.end,tzMode)}${crossesDate?` (ينتهي ${endDateLabel})`:''} · الطالع ${sign} · ساعة ${planet}`;
+   const ascDeg=norm(ascendant(f.start,lat,lon));
+   const withinSign=ascDeg%30;
+   let degree=Math.floor(withinSign), minute=Math.round((withinSign-degree)*60);
+   if(minute===60){if(degree<29){degree++;minute=0;}else{degree=29;minute=59;}}
+   const detail=document.createElement("p");detail.className="small muted";detail.textContent=`درجة الطالع عند بداية الفترة: ${sign} ${degree}° ${String(minute).padStart(2,"0")}′ (استوائي)؛ حُسب الطالع هندسيًا بطريقة تقريبية من الموقع والتاريخ والوقت.`;
+   box.append(strong,p,detail);dates.append(box);
+ });
+ } catch(error) {
+  $("status").textContent="تعذر إكمال البحث: "+(error?.message||String(error));
+ } finally {
+  runButton.disabled=false;
+  runButton.textContent=oldButtonText;
+ }
+}
+
+// أزرار الأقسام الخمسة: تنقل المستخدم إلى موضع القسم داخل الصفحة دون حذف أي محتوى.
+const navButtons=[...document.querySelectorAll('.nav-grid button[data-target]')];
+navButtons.forEach(btn=>btn.addEventListener('click',()=>{
+ navButtons.forEach(b=>b.classList.toggle('active',b===btn));
+ let targetId=btn.dataset.target;
+ if(targetId==='number') targetId='number';
+ if(targetId==='planetaryCard' && !$('appointment').hidden) targetId='appointment';
+ if(targetId==='awfaqSection' && !$('awfaqCard').hidden) targetId='awfaqCard';
+ if(targetId==='awfaqSection' && $('awfaqCard').hidden) targetId='awfaqSection';
+ const target=$(targetId);
+ if(target){target.scrollIntoView({behavior:'smooth',block:'start'});}
+}));
+
+const abjadValues={
+ "ا":1,"ب":2,"ج":3,"د":4,"ه":5,"و":6,"ز":7,"ح":8,"ط":9,
+ "ي":10,"ك":20,"ل":30,"م":40,"ن":50,"س":60,"ع":70,"ف":80,"ص":90,
+ "ق":100,"ر":200,"ش":300,"ت":400,"ث":500,"خ":600,"ذ":700,"ض":800,"ظ":900,"غ":1000
+};
+function normalizeAbjadChar(ch){
+ // إزالة التشكيل والتطويل قبل حساب الجُمّل؛ لا تدخل الحركات في القيمة العددية.
+ if(/[\u064B-\u065F\u0670\u06D6-\u06ED]/u.test(ch) || ch==="ـ") return "";
+ if("أإآٱ".includes(ch)) return "ا";
+ if(ch==="ة") return "ه";
+ if(ch==="ى") return "ي";
+ if(ch==="ؤ") return "و";
+ if(ch==="ئ") return "ي";
+ return ch;
+}
+function calculateName(){
+ const raw=$("nameInput").value.trim();
+ if(!raw){alert("اكتب الاسم أولًا.");return}
+ let total=0, parts=[];
+ for(const ch of raw){
+  const c=normalizeAbjadChar(ch);
+  if(c==="" || /\s/u.test(c) || /[،,؛;.\-]/u.test(c)) continue;
+  if(c==="ء") continue;
+  if(Object.prototype.hasOwnProperty.call(abjadValues,c)){
+   total+=abjadValues[c];
+   parts.push(`${ch}=${abjadValues[c]}`);
+  }else if(/[0-9٠-٩]/u.test(c)){
+   continue;
+  }else{
+   $("nameBreakdown").textContent=`الحرف «${ch}» غير موجود في جدول الحروف؛ لم يُحسب. راجع الاسم قبل اعتماد المجموع.`;
+   return;
+  }
+ }
+ if(!Number.isSafeInteger(total)||total<=0){alert("لم ينتج عن الاسم رقم صالح.");return}
+ $("number").value=total;
+ clearComputedResults();
+ refreshAwfaqFromNumber();
+ const r12=total%12||12, r7=total%7||7;
+ $("nameBreakdown").textContent=`تفصيل الحروف: ${parts.join(" + ")}. المجموع = ${total}. الباقي من 12 = ${r12}، والباقي من 7 = ${r7}. تم وضع ${total} في خانة الرقم؛ اضغط «احسب البرج والكوكب وابحث عن الموعد» لعرض النتيجة والمواعيد.`;
+}
+$("nameCalc").addEventListener("click",calculateName);
+
+const QENA_REFERENCE={lat:26.149857,lon:32.730960};
+function setQenaReference(){
+ $("lat").value=QENA_REFERENCE.lat.toFixed(6);$("lon").value=QENA_REFERENCE.lon.toFixed(6);
+ clearComputedResults();
+ $("locationStatus").textContent=`تم استخدام الإحداثيات المرجعية اليدوية للحميدات – نجع منصور، قنا: خط العرض ${QENA_REFERENCE.lat.toFixed(6)}، خط الطول ${QENA_REFERENCE.lon.toFixed(6)}. هذه ليست قراءة GPS مباشرة؛ اضغط زر GPS إذا أردت تحديث الموقع الفعلي.`;
+ const url=`https://www.google.com/maps?q=${encodeURIComponent(QENA_REFERENCE.lat+","+QENA_REFERENCE.lon)}`;
+ $("locationMap").innerHTML=`<a href="${url}" target="_blank" rel="noopener">عرض الإحداثيات المرجعية على خريطة Google</a>`;$("locationMap").hidden=false;
+}
+$("useQena").addEventListener("click",setQenaReference);
+function updateCoordinateMapLink(){
+ const lat=Number($("lat").value),lon=Number($("lon").value);if(!Number.isFinite(lat)||Math.abs(lat)>90||!Number.isFinite(lon)||Math.abs(lon)>180)return;
+ const url=`https://www.google.com/maps?q=${encodeURIComponent(lat+","+lon)}`;$("locationMap").innerHTML=`<a href="${url}" target="_blank" rel="noopener">عرض الإحداثيات الحالية على خريطة Google</a>`;$("locationMap").hidden=false;
+}
+["lat","lon"].forEach(id=>$(id).addEventListener("input",updateCoordinateMapLink));
+// إظهار مرجع قنا على الخريطة منذ فتح الصفحة، دون الادعاء بأنه GPS حي.
+updateCoordinateMapLink();
+
+$("locate").addEventListener("click",()=>{
+ const status=$("locationStatus"), map=$("locationMap"), btn=$("locate");
+ if(!navigator.geolocation){
+  status.textContent="هذا المتصفح لا يتيح تحديد الموقع. افتح الصفحة في Chrome وحدّثه، أو أدخل الإحداثيات يدويًا.";
+  return;
+ }
+ if(!window.isSecureContext && location.protocol!=="file:"){
+  status.textContent="يلزم فتح الصفحة من اتصال آمن HTTPS حتى يسمح Chrome بمشاركة موقعك. افتح رابطًا آمنًا ثم اضغط الزر.";
+  return;
+ }
+ btn.disabled=true; btn.textContent="جارٍ تحديد موقعك الحالي…";
+ status.textContent="جارٍ طلب إذن الموقع والحصول على قراءة حديثة من الهاتف. تأكد من تشغيل الموقع (GPS) والسماح لـ Chrome بالوصول إليه…";
+ navigator.geolocation.getCurrentPosition(pos=>{
+  const lat=pos.coords.latitude, lon=pos.coords.longitude, accuracy=pos.coords.accuracy;
+  $("lat").value=lat.toFixed(6);
+  $("lon").value=lon.toFixed(6);
+  clearComputedResults();
+  const deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"غير معروفة";
+  if($("tzMode").value==="auto")$("tzCustom").value="";
+  status.textContent=`تم تحديث الإحداثيات من موقع الهاتف الحالي.\nخط العرض: ${lat.toFixed(6)}\nخط الطول: ${lon.toFixed(6)}\nدقة الموقع المقدّرة: نحو ${Math.round(accuracy)} متر.\nالمنطقة الزمنية التي يعلنها الهاتف: ${deviceZone}.\nملاحظة: هذه منطقة الجهاز وليست مستنتجة من GPS؛ فعّل ضبط المنطقة الزمنية تلقائيًا عند السفر.`;
+  const url=`https://www.google.com/maps?q=${encodeURIComponent(lat+","+lon)}`;
+  map.innerHTML=`<a href="${url}" target="_blank" rel="noopener">عرض موقعي المحدد على خريطة Google</a>`;
+  map.hidden=false;
+  btn.disabled=false; btn.textContent="حدّد موقعي الحالي أينما كنت (GPS)";
+ },err=>{
+  const msg=err.code===1?"لم تمنح Chrome إذن الوصول إلى الموقع. افتح إعدادات الموقع في الهاتف واسمح لـ Chrome باستخدام الموقع.":err.code===2?"الهاتف لم يتمكن من تحديد الموقع. شغّل GPS وخدمات الموقع وجرّب قرب نافذة أو في مكان مفتوح.":"انتهت مهلة تحديد الموقع. تأكد من تشغيل GPS والإنترنت ثم أعد المحاولة.";
+  status.textContent=msg+"\nستظل إحداثيات الحميدات – نجع منصور المرجعية ظاهرة ويمكنك الحساب بها، أو اضغط زر «استخدم موقع الحميدات – نجع منصور». إذا كنت تفتح ملف HTML مباشرة ولم يعمل تحديد الموقع، استضف الصفحة على HTTPS وافتحها في Chrome.";
+  btn.disabled=false; btn.textContent="إعادة محاولة تحديد موقعي الحالي";
+ },{enableHighAccuracy:true,timeout:30000,maximumAge:0});
+});
+// لا نحتفظ بنتيجة قديمة بعد أي تعديل في المدخلات المؤثرة.
+function clearComputedResults(){
+ latestSquareAcceptance=null;latestAppointmentAcceptance=null;latestAppointmentCount=0;latestKeyAcceptance=null;latestKeyTimeAcceptance=null;updateCombinedCompatibility();
+ $("numberResult").hidden=true;
+ $("appointment").hidden=true;
+ $("skyCard").hidden=true;
+ $("sign").textContent="";$("planet").textContent="";
+ $("bodyResult").textContent="";$("signElement").textContent="";$("planetNature").textContent="";$("incenseResult").textContent="";$("metalResult").textContent="";
+ $("awfaqCard").hidden=true;
+ $("awfaqGate").textContent="لم تُعرض نتيجة بعد؛ سيظهر الوفق فقط إذا اجتاز شروط التحقق كاملة، وإلا سيظهر سبب الرفض دون شبكة بديلة.";$("awfaqGate").className="small muted";
+ $("r12").textContent="";$("r7").textContent="";$("math").textContent="";
+ $("status").textContent="";$("dates").replaceChildren();if($("rejectedLog"))$("rejectedLog").textContent="يظهر السجل بعد البحث عن المواعيد.";
+}
+["number","nameInput","lat","lon","days","tzMode","tzCustom"].forEach(id=>{
+ const el=$(id);
+ el.addEventListener("input",clearComputedResults);
+ el.addEventListener("change",clearComputedResults);
+});
+// إعادة إنشاء الوفق ومشتقاته فور تغيّر العدد، دون انتظار زر الحساب العام.
+function refreshAwfaqFromNumber(){
+ const n=Number($("number").value);
+ if(!Number.isSafeInteger(n)||n<=0)return;
+ const a=n%12||12,b=n%7||7;
+ updateAwfaq(n,signs[a-1],planets[b-1]);
+}
+$("number").addEventListener("input",refreshAwfaqFromNumber);
+$("number").addEventListener("change",refreshAwfaqFromNumber);
+$("go").addEventListener("click",run);
+function preparePositiveTimesPrint(){
+ const sheet=$("printSheet");
+ if(!sheet) throw new Error("منطقة الطباعة غير موجودة");
+ sheet.replaceChildren();
+ sheet.setAttribute("aria-hidden","false");
+ const title=document.createElement("h1");
+ title.textContent="الهيئة الفلكية — المواعيد الإيجابية المستوفية لمعيار البرنامج";
+ sheet.append(title);
+ const number=($("number").value||"—").trim();
+ const sign=$("sign").textContent.trim()||"—";
+ const planet=$("planet").textContent.trim()||"—";
+ const meta=document.createElement("p");
+ meta.textContent=`الرقم: ${number} · البرج الحسابي: ${sign} · كوكب الرقم: ${planet}`;
+ sheet.append(meta);
+ const place=document.createElement("p");
+ const latValue=Number($("lat").value),lonValue=Number($("lon").value);
+ const latText=Number.isFinite(latValue)?`${Math.abs(latValue).toFixed(6)} ${latValue>=0?"شمالًا":"جنوبًا"}`:"—";
+ const lonText=Number.isFinite(lonValue)?`${Math.abs(lonValue).toFixed(6)} ${lonValue>=0?"شرقًا":"غربًا"}`:"—";
+ place.textContent=`الإحداثيات المستخدمة: خط العرض ${latText} · خط الطول ${lonText} · المنطقة الزمنية: ${selectedZoneLabel($("tzMode").value)}`;
+ sheet.append(place);
+ const range=document.createElement("p");
+ range.textContent=`مدة البحث: ${$("days").value||"—"} يومًا · هامش الزوايا: ${$("aspectOrb").value||"6"} درجات`;
+ sheet.append(range);
+ const heading=document.createElement("h2");heading.textContent="الفترات التي اجتازت شروط البحث";sheet.append(heading);
+ const entries=Array.from($("dates").children);
+ const count=document.createElement("p");
+ count.textContent=`عدد الفترات المقبولة: ${new Intl.NumberFormat("ar-EG").format(entries.length)}`;
+ sheet.append(count);
+ if(!entries.length){
+  const none=document.createElement("p");
+  none.textContent="لا توجد مواعيد إيجابية مستوفية للمعيار في نتيجة البحث الحالية. أجرِ البحث أولًا ثم أعد الطباعة.";
+  sheet.append(none);
+ }else{
+  entries.forEach((entry,index)=>{
+   const item=document.createElement("div");item.className="print-item";
+   const date=entry.querySelector("strong");
+   const paragraphs=Array.from(entry.querySelectorAll("p"));
+   const line=document.createElement("p");
+   line.textContent=`${index+1}. ${date?.textContent?.trim()||"تاريخ غير متاح"}${paragraphs[0]?.textContent?.trim()?" — "+paragraphs[0].textContent.trim():""}`;
+   item.append(line);
+   paragraphs.slice(1).forEach(source=>{const d=document.createElement("p");d.textContent=source.textContent.trim();item.append(d);});
+   sheet.append(item);
+  });
+ }
+ const note=document.createElement("p");
+ note.textContent="هذه الفترات مرشحة وفق النموذج المحلي التقريبي فقط؛ لم تُعتمد بواسطة Swiss Ephemeris أو JPL بعد، ولا تعني اكتمال التوافق مع الوفق أو ضمان نتيجة عملية.";
+ sheet.append(note);
+ return entries.length;
+}
+const printButton=$("printPositiveTimes");
+if(printButton) printButton.addEventListener("click",()=>{
+ try{
+  preparePositiveTimesPrint();
+  // مهلة قصيرة تتيح للمتصفح إتمام تحديث DOM وتطبيق تنسيق الطباعة قبل فتح معاينة Android/Chrome.
+  setTimeout(()=>window.print(),180);
+ }catch(error){
+  $("status").textContent="تعذرت تهيئة ورقة الطباعة: "+(error?.message||error);
+ }
+});
+window.addEventListener("afterprint",()=>{$("printSheet")?.setAttribute("aria-hidden","true");});
+
+
+initializeMoonMansion();
+initializeSkyPanel();
+initializeAwfaqTests();
+
+// Optional high-precision engines. These are deliberately isolated from the
+// synchronous legacy model until their outputs have been checked side-by-side.
+let swissEngine=null, swissPlanetEnum=null, swissFlags=null;
+let swissLast=null, jplLast=null;
+const engineBodies=[
+ {name:'الشمس',id:'10',key:'Sun'}, {name:'القمر',id:'301',key:'Moon'},
+ {name:'عطارد',id:'199',key:'Mercury'}, {name:'الزهرة',id:'299',key:'Venus'},
+ {name:'المريخ',id:'499',key:'Mars'}, {name:'المشتري',id:'599',key:'Jupiter'},
+ {name:'زحل',id:'699',key:'Saturn'}
+];
+const engineStatus=document.getElementById('engineStatus');
+const engineResults=document.getElementById('engineResults');
+function engineDateValue(){
+ const v=document.getElementById('engineDate')?.value;
+ if(!v) throw new Error('أدخل التاريخ والوقت أولًا.');
+ // datetime-local is interpreted as wall time; the field is explicitly UTC.
+ return new Date(v+'Z');
+}
+function engineEscape(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function engineJulianDay(date){return date.getTime()/86400000+2440587.5;}
+function engineRender(){
+ let html='<table><thead><tr><th>الجسم</th><th>Swiss Ephemeris</th><th>JPL Horizons</th><th>فرق الزاوية</th></tr></thead><tbody>';
+ for(const b of engineBodies){
+  const a=swissLast?.[b.key],j=jplLast?.[b.key];
+  let delta='—'; if(Number.isFinite(a)&&Number.isFinite(j)){let d=Math.abs(a-j);delta=Math.min(d,360-d).toFixed(6)+'°';}
+  html+=`<tr><td>${b.name}</td><td>${Number.isFinite(a)?a.toFixed(6)+'°':'—'}</td><td>${Number.isFinite(j)?j.toFixed(6)+'°':'—'}</td><td>${delta}</td></tr>`;
+ }
+ html+='</tbody></table><p class="muted">الزوايا معروضة كطول كسوفي بالدرجات. لا تُقارن النتائج مقارنة علمية سليمة إلا بعد توحيد التاريخ/المقياس الزمني والإطار ونوع الموضع (ظاهري/هندسي) وإعدادات الانحراف.</p>';
+ engineResults.innerHTML=html;
+}
+const engineDateInput=document.getElementById('engineDate');
+if(engineDateInput){const now=new Date();engineDateInput.value=now.toISOString().slice(0,16);}
+document.getElementById('loadSwissEngine')?.addEventListener('click',async()=>{
+ const btn=document.getElementById('loadSwissEngine');btn.disabled=true;
+ engineStatus.textContent='جارٍ تحميل حزمة Swiss Ephemeris WebAssembly من CDN…';
+ try{
+  const mod=await import('https://esm.sh/@swisseph/browser@latest');
+  swissPlanetEnum=mod.Planet;swissFlags=mod.CalculationFlag;
+  swissEngine=new mod.SwissEphemeris();await swissEngine.init();
+  // Explicitly request the Swiss data files, not the built-in Moshier fallback.
+  await swissEngine.loadStandardEphemeris();
+  document.getElementById('swissEngineState').textContent='تم تحميل WASM وملفات Swiss القياسية في الجلسة الحالية.';
+  document.getElementById('swissEngineState').className='ok';
+  document.getElementById('runSwissEngine').disabled=false;
+  engineStatus.textContent='تهيئة Swiss Ephemeris نجحت. أصبحت الحسابات متاحة لهذه الجلسة ما دام الاتصال والملفات المحمّلة قائمين.';
+ }catch(e){
+  document.getElementById('swissEngineState').textContent='تعذر التحميل/التهيئة؛ لا يُستخدم المحرك.';
+  engineStatus.textContent='فشل تحميل Swiss Ephemeris: '+(e?.message||e)+' — تحقق من الإنترنت ودعم WebAssembly وCORS. لم يحدث تحويل صامت إلى محرك آخر.';
+ }finally{btn.disabled=false;}
+});
+document.getElementById('runSwissEngine')?.addEventListener('click',()=>{
+ try{
+  if(!swissEngine)throw new Error('حمّل Swiss Ephemeris أولًا.');
+  const date=engineDateValue(),jd=swissEngine.dateToJulianDay(date),out={};
+  for(const b of engineBodies){
+   const body=swissPlanetEnum[b.key];
+   const pos=swissEngine.calculatePosition(jd,body,swissFlags.SwissEphemeris);
+   if(!Number.isFinite(pos?.longitude))throw new Error('لم يرجع المحرك طولًا صالحًا للجسم '+b.name);
+   out[b.key]=((pos.longitude%360)+360)%360;
+  }
+  swissLast=out;engineRender();engineStatus.textContent='نجح حساب الأجرام السبعة بواسطة Swiss Ephemeris. هذه نتيجة المحرك المستقل وليست قد استبدلت تلقائيًا الحسابات القديمة.';
+ }catch(e){engineStatus.textContent='خطأ Swiss Ephemeris: '+(e?.message||e);}
+});
+document.getElementById('runJplEngine')?.addEventListener('click',async()=>{
+ const btn=document.getElementById('runJplEngine');btn.disabled=true;
+ try{
+  const date=engineDateValue(),jd=engineJulianDay(date),out={};
+  engineStatus.textContent='جارٍ طلب مواضع الأجرام السبعة من NASA/JPL Horizons…';
+  for(const b of engineBodies){
+   const params=new URLSearchParams({format:'json',COMMAND:"'"+b.id+"'",OBJ_DATA:'NO',MAKE_EPHEM:'YES',EPHEM_TYPE:'OBSERVER',CENTER:"'500@399'",TLIST:"'"+jd.toFixed(9)+"'",TLIST_TYPE:'JD',TIME_TYPE:'UT',QUANTITIES:"'31'",ANG_FORMAT:'DEG',EXTRA_PREC:'YES',CSV_FORMAT:'YES',CAL_FORMAT:'JD'});
+   const response=await fetch('https://ssd.jpl.nasa.gov/api/horizons.api?'+params.toString());
+   if(!response.ok)throw new Error('JPL HTTP '+response.status+' للجسم '+b.name);
+   const data=await response.json();if(data.error)throw new Error(data.error);
+   const result=String(data.result||'');
+   const match=result.match(/\b\d{7}\.\d+\s*,\s*,\s*,\s*(-?\d+(?:\.\d+)?)/);
+   if(!match)throw new Error('تعذر تحليل طول JPL للجسم '+b.name+'؛ '+result.slice(-240));
+   out[b.key]=((Number(match[1])%360)+360)%360;
+  }
+  jplLast=out;document.getElementById('jplEngineState').textContent='نجح الاتصال بخدمة NASA/JPL Horizons لهذه اللحظة.';
+  document.getElementById('jplEngineState').className='ok';engineRender();
+  engineStatus.textContent='اكتمل استعلام JPL Horizons للأجرام السبعة. المصدر خدمة JPL عن بُعد؛ لم يُنزّل ملف DE441 الخام إلى الهاتف.';
+ }catch(e){engineStatus.textContent='تعذر استعلام JPL Horizons: '+(e?.message||e)+' — قد يكون السبب انقطاع الاتصال أو قيود CORS أو رفض الخادم.';}
+ finally{btn.disabled=false;}
+});
+document.getElementById('compareEngines')?.addEventListener('click',()=>{
+ if(!swissLast&&!jplLast){engineStatus.textContent='لا توجد نتائج بعد؛ شغّل Swiss Ephemeris أو JPL Horizons أولًا.';return;}
+ engineRender();engineStatus.textContent='عُرضت المقارنة للنتائج المتاحة. لا تعتبر الفروق خطأً قبل توحيد أنظمة الإحداثيات والوقت والموضع الظاهري/الهندسي.';
+});
+</script></body></html>
